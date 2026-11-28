@@ -10,11 +10,13 @@ from app.routers import itineraries, chat
 logger = logging.getLogger("travel_app")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
-# In-memory sliding window rate limiter (Point 2: Rate Limiting & Point 90: Brute Force Protection)
-# Max 40 requests per minute per client IP for AI/compute intensive endpoints
+# In-memory sliding window rate limiter (Point 16: Rate Limit Bypass & DoS)
+# Strict rate limiting on expensive AI endpoints (/api/v1/itineraries/generate, /api/v1/chat/message)
 RATE_LIMIT_WINDOW = 60.0
-RATE_LIMIT_MAX_REQUESTS = 40
+AI_RATE_LIMIT_MAX = 10       # 10 AI generations / chat completions per minute per IP
+GENERAL_RATE_LIMIT_MAX = 60  # 60 general reads per minute per IP
 _ip_request_history = defaultdict(list)
+_ip_ai_request_history = defaultdict(list)
 
 # Max request payload size: 1 MB (Point 23: API Gateways payload limits)
 MAX_CONTENT_LENGTH = 1024 * 1024
@@ -22,10 +24,10 @@ MAX_CONTENT_LENGTH = 1024 * 1024
 app = FastAPI(
     title="Personalized Travel Itinerary Planner API",
     description="Backend API for AI-powered personalized travel itinerary generation, chat concierge, editing, and sharing.",
-    version="0.2.0",
+    version="0.2.1",
 )
 
-# Domain 1, 3, 7: Security Headers & Rate Limiting Middleware (Points 2, 81, 82, 83)
+# Domain 1, 3, 7: Security Headers & Rate Limiting Middleware (Points 2, 16, 81, 82, 83)
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
     # Handle CORS preflight OPTIONS requests immediately
@@ -44,10 +46,27 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
     # Per-IP Rate Limiting for API routes
     if request.url.path.startswith("/api/v1/"):
         client_ip = request.client.host if request.client else "unknown"
+        # Support X-Forwarded-For if behind a reverse proxy/Vercel
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            client_ip = forwarded.split(",")[0].strip()
+
         now = time.time()
-        # Clean older entries
+        
+        # 1. Tier 1: AI generation endpoints rate limit
+        if any(ai_path in request.url.path for ai_path in ["/itineraries/generate", "/chat/message", "/swap-activity"]):
+            ai_recent = [t for t in _ip_ai_request_history[client_ip] if now - t < RATE_LIMIT_WINDOW]
+            if len(ai_recent) >= AI_RATE_LIMIT_MAX:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "AI Rate limit reached (max 10 requests per minute). Please pause a moment before generating again."}
+                )
+            ai_recent.append(now)
+            _ip_ai_request_history[client_ip] = ai_recent
+
+        # 2. Tier 2: General API route limit
         recent = [t for t in _ip_request_history[client_ip] if now - t < RATE_LIMIT_WINDOW]
-        if len(recent) >= RATE_LIMIT_MAX_REQUESTS:
+        if len(recent) >= GENERAL_RATE_LIMIT_MAX:
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please slow down and try again later."}
@@ -74,16 +93,23 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={"detail": "Internal server error. Please try again or contact support."}
     )
 
-# CORS setup for frontend
-# Allow all origins in production or when CORS_ORIGINS includes '*'
-cors_origins = settings.cors_origins_list
-allow_all = "*" in cors_origins or len(cors_origins) == 0
+# CORS setup (Point 20: CORS Misconfiguration Defense)
+# Restrict to verified official domains and local dev environments
+# Uses origin regex pattern to safely allow all Vercel deployment preview links while blocking arbitrary domains
+CORS_ORIGIN_REGEX = r"^https:\/\/wanderplan-[a-z0-9\-]+\.vercel\.app$"
+ALLOWED_EXPLICIT_ORIGINS = [
+    "https://wanderplan-travel-planner-six.vercel.app",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if allow_all else cors_origins,
-    allow_credentials=False if allow_all else True,
-    allow_methods=["*"],
+    allow_origins=ALLOWED_EXPLICIT_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
