@@ -1,5 +1,7 @@
 import json
 import logging
+from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, Optional, List
 from groq import Groq
 from app.config import settings
@@ -26,10 +28,64 @@ class GroqItineraryService:
             self._client = Groq(api_key=self.api_key, timeout=30.0, max_retries=2)
         return self._client
 
-    def generate_itinerary(self, req: TripCreateRequest) -> ItineraryData:
+    def _clean_days(self, raw_days: list, start_date, day_offset: int, destination: str) -> List[Dict[str, Any]]:
+        cleaned_days = []
+        for d_idx, d in enumerate(raw_days):
+            if not isinstance(d, dict):
+                continue
+            expected_day_num = day_offset + d_idx + 1
+            expected_date = str(start_date + timedelta(days=d_idx))
+            theme = str(d.get("theme") or f"Day {expected_day_num} Highlights")
+            raw_activities = d.get("activities", [])
+            cleaned_activities = []
+            if isinstance(raw_activities, list):
+                for a in raw_activities:
+                    if isinstance(a, dict):
+                        try:
+                            lat = float(a.get("latitude", 0.0))
+                        except (ValueError, TypeError):
+                            lat = 0.0
+                        try:
+                            lon = float(a.get("longitude", 0.0))
+                        except (ValueError, TypeError):
+                            lon = 0.0
+                        cleaned_activities.append({
+                            "time_slot": str(a.get("time_slot", "Morning")),
+                            "title": str(a.get("title", "Local Exploration")),
+                            "description": str(a.get("description", "")),
+                            "location": str(a.get("location", destination)),
+                            "cost_estimate": str(a.get("cost_estimate", "Free")),
+                            "travel_tips": str(a.get("travel_tips", "")),
+                            "latitude": lat,
+                            "longitude": lon
+                        })
+            if not cleaned_activities:
+                cleaned_activities.append({
+                    "time_slot": "Morning",
+                    "title": f"Explore {destination}",
+                    "description": f"Leisurely exploration and local discovery in {destination}.",
+                    "location": destination,
+                    "cost_estimate": "Free",
+                    "travel_tips": "Check local transit schedules in the morning.",
+                    "latitude": 0.0,
+                    "longitude": 0.0
+                })
+            cleaned_days.append({
+                "day_number": expected_day_num,
+                "date": expected_date,
+                "theme": theme,
+                "activities": cleaned_activities
+            })
+        return cleaned_days
+
+    def _generate_chunk(self, req: TripCreateRequest, chunk_start_date, chunk_days: int, day_offset: int, total_days: int) -> Dict[str, Any]:
         """
-        Invokes Groq LLaMA 3.3 in JSON mode to generate a day-by-day travel plan.
+        Generates a single chunk (up to 10 days) with strict day-count enforcement.
         """
+        chunk_end_date = chunk_start_date + timedelta(days=chunk_days - 1)
+        start_day_num = day_offset + 1
+        end_day_num = day_offset + chunk_days
+
         system_prompt = (
             "You are an expert personalized travel planner and local concierge. "
             "Generate a realistic, detailed day-by-day itinerary tailored to the traveler's preferences. "
@@ -40,17 +96,17 @@ class GroqItineraryService:
             '  "estimated_total_cost": "string (e.g. $800 - $1200)",\n'
             '  "days": [\n'
             "    {\n"
-            '      "day_number": 1,\n'
-            '      "date": "YYYY-MM-DD",\n'
+            f'      "day_number": {start_day_num},\n'
+            f'      "date": "{chunk_start_date}",\n'
             '      "theme": "string (theme or focus for the day)",\n'
             '      "activities": [\n'
             "        {\n"
             '          "time_slot": "Morning | Afternoon | Evening",\n'
             '          "title": "string",\n'
-            '          "description": "string (informative, practical overview)",\n'
+            '          "description": "string (concise, practical overview)",\n'
             '          "location": "string (specific area, neighborhood or landmark)",\n'
             '          "cost_estimate": "string (e.g. Free, $15, $30)",\n'
-            '          "travel_tips": "string (practical advice, best timing, transit tip)",\n'
+            '          "travel_tips": "string (brief practical tip)",\n'
             '          "latitude": 35.6762,\n'
             '          "longitude": 139.6503\n'
             "        }\n"
@@ -68,9 +124,17 @@ class GroqItineraryService:
             "Do not include any markdown formatting, preamble, or notes outside the JSON."
         )
 
+        # Build explicit day list so LLM never drops or merges days
+        day_schedule_list = ", ".join(
+            f"Day {day_offset + i + 1} ({chunk_start_date + timedelta(days=i)})"
+            for i in range(chunk_days)
+        )
+
+        activities_per_day = "2-3" if total_days >= 14 else "3"
         user_content_lines = [
             f"- Destination: {req.destination}",
-            f"- Travel Dates: {req.start_date} to {req.end_date}",
+            f"- Segment Dates: {chunk_start_date} to {chunk_end_date} ({chunk_days} days in this segment, out of {total_days} total trip days)",
+            f"- Exact Days Required: {day_schedule_list}",
             f"- Budget Tier: {req.budget}",
             f"- Travel Pace & Style: {req.travel_style}",
             f"- Traveler Interests: {', '.join(req.interests)}",
@@ -79,9 +143,16 @@ class GroqItineraryService:
             user_content_lines.append(f"- Dietary Requirements & Food Preferences: {req.dietary_notes}")
         if req.mobility_notes:
             user_content_lines.append(f"- Accessibility & Mobility Preferences: {req.mobility_notes}")
-        user_content_lines.append("Ensure each day has 2-4 well-sequenced activities matching the travel pace, dietary requirements, and mobility needs.")
+        user_content_lines.append(
+            f"CRITICAL REQUIREMENT: The 'days' array MUST contain EXACTLY {chunk_days} day objects, one for EVERY day from day_number {start_day_num} to {end_day_num}. "
+            f"Do NOT skip days, do NOT combine days, and do NOT stop early. Include {activities_per_day} distinct activities per day with accurate coordinates."
+        )
+        if day_offset > 0:
+            user_content_lines.append(
+                f"Note: This is days {start_day_num}-{end_day_num} of a longer {total_days}-day journey. Suggest fresh neighborhoods, day trips, regional excursions, hidden gems, and varied experiences so activities don't repeat earlier days."
+            )
 
-        user_content = "Plan a trip with the following parameters:\n" + "\n".join(user_content_lines)
+        user_content = "Plan a trip segment with the following parameters:\n" + "\n".join(user_content_lines)
 
         response = self.client.chat.completions.create(
             model=self.model,
@@ -90,13 +161,13 @@ class GroqItineraryService:
                 {"role": "user", "content": user_content},
             ],
             temperature=0.7,
+            max_tokens=8192,
             response_format={"type": "json_object"},
         )
 
         raw_json_str = response.choices[0].message.content
         parsed = json.loads(raw_json_str)
 
-        # Handle edge case where LLM returns a list or wraps in a top-level key
         if isinstance(parsed, list):
             parsed = {
                 "destination": req.destination,
@@ -105,58 +176,105 @@ class GroqItineraryService:
                 "days": parsed
             }
         elif isinstance(parsed, dict) and "days" not in parsed:
-            # Check if days are nested inside an inner object
             for k, v in parsed.items():
                 if isinstance(v, list) and len(v) > 0 and isinstance(v[0], dict) and "activities" in v[0]:
                     parsed["days"] = v
                     break
 
-        # Ensure destination is present
         if "destination" not in parsed or not parsed["destination"]:
             parsed["destination"] = req.destination
 
-        # Clean days and activities to prevent Pydantic 500 errors on minor LLM formatting anomalies
-        if "days" in parsed and isinstance(parsed["days"], list):
-            cleaned_days = []
-            for d_idx, d in enumerate(parsed["days"]):
-                if not isinstance(d, dict):
-                    continue
-                day_num = d.get("day_number", d_idx + 1)
-                theme = d.get("theme", f"Day {day_num} Highlights")
-                raw_activities = d.get("activities", [])
-                cleaned_activities = []
-                if isinstance(raw_activities, list):
-                    for a in raw_activities:
-                        if isinstance(a, dict):
-                            # Ensure lat and lon are valid floats or fallback to destination coords
-                            try:
-                                lat = float(a.get("latitude", 0.0))
-                            except (ValueError, TypeError):
-                                lat = 0.0
-                            try:
-                                lon = float(a.get("longitude", 0.0))
-                            except (ValueError, TypeError):
-                                lon = 0.0
-                            cleaned_activities.append({
-                                "time_slot": str(a.get("time_slot", "Morning")),
-                                "title": str(a.get("title", "Local Exploration")),
-                                "description": str(a.get("description", "")),
-                                "location": str(a.get("location", req.destination)),
-                                "cost_estimate": str(a.get("cost_estimate", "Free")),
-                                "travel_tips": str(a.get("travel_tips", "")),
-                                "latitude": lat,
-                                "longitude": lon
-                            })
-                cleaned_days.append({
-                    "day_number": day_num,
-                    "date": d.get("date"),
-                    "theme": theme,
-                    "activities": cleaned_activities
-                })
-            parsed["days"] = cleaned_days
+        raw_days = parsed.get("days", [])
+        if not isinstance(raw_days, list):
+            raw_days = []
 
-        # Validate through Pydantic
-        return ItineraryData(**parsed)
+        cleaned_days = self._clean_days(raw_days[:chunk_days], chunk_start_date, day_offset, req.destination)
+
+        # If LLM still returned fewer days than requested, generate the missing tail days automatically
+        if len(cleaned_days) < chunk_days:
+            missing_count = chunk_days - len(cleaned_days)
+            missing_offset = day_offset + len(cleaned_days)
+            missing_start = chunk_start_date + timedelta(days=len(cleaned_days))
+            logger.warning(f"LLM returned {len(cleaned_days)}/{chunk_days} days; fetching remaining {missing_count} days.")
+            fill_prompt = (
+                f"Generate the remaining {missing_count} days (day_number {missing_offset + 1} to {end_day_num}) for {req.destination} "
+                f"({req.budget} budget, {req.travel_style} pace, interests: {', '.join(req.interests)}). "
+                f"Return ONLY valid JSON: {{\"days\": [ ... {missing_count} day objects with day_number, date, theme, and 2-3 activities with latitude/longitude ... ]}}."
+            )
+            try:
+                fill_resp = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": fill_prompt},
+                    ],
+                    temperature=0.7,
+                    max_tokens=4096,
+                    response_format={"type": "json_object"},
+                )
+                fill_parsed = json.loads(fill_resp.choices[0].message.content)
+                fill_raw = fill_parsed.get("days", []) if isinstance(fill_parsed, dict) else []
+                extra_days = self._clean_days(fill_raw[:missing_count], missing_start, missing_offset, req.destination)
+                cleaned_days.extend(extra_days)
+            except Exception as fill_err:
+                logger.warning(f"Fallback fill for missing days failed: {fill_err}")
+
+        parsed["days"] = cleaned_days
+        return parsed
+
+    def generate_itinerary(self, req: TripCreateRequest) -> ItineraryData:
+        """
+        Invokes Groq AI in JSON mode to generate an exact-length day-by-day travel plan.
+        Automatically chunks trips > 10 days into parallel 8-day batches so 1-month or 2-month trips succeed reliably.
+        """
+        num_days = (req.end_date - req.start_date).days + 1
+        if num_days < 1:
+            raise ValueError("End date must be on or after start date.")
+        if num_days > 90:
+            raise ValueError("Maximum supported trip duration is 90 days (3 months).")
+
+        total_days = req.total_trip_days or num_days
+
+        # Single chunk (<= 10 days, or pre-chunked by frontend with day_offset)
+        if num_days <= 10:
+            parsed = self._generate_chunk(req, req.start_date, num_days, req.day_offset, total_days)
+            return ItineraryData(**parsed)
+
+        # Multi-chunk generation for direct API calls > 10 days
+        CHUNK_SIZE = 8
+        chunks = []
+        offset = 0
+        while offset < num_days:
+            c_days = min(CHUNK_SIZE, num_days - offset)
+            c_start = req.start_date + timedelta(days=offset)
+            chunks.append((c_start, c_days, req.day_offset + offset))
+            offset += c_days
+
+        results = []
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            futures = [
+                executor.submit(self._generate_chunk, req, c_start, c_days, c_offset, total_days)
+                for (c_start, c_days, c_offset) in chunks
+            ]
+            for fut in futures:
+                results.append(fut.result())
+
+        # Merge chunks in order
+        all_days = []
+        for res in results:
+            all_days.extend(res.get("days", []))
+        all_days.sort(key=lambda d: d.get("day_number", 0))
+
+        first = results[0] if results else {}
+        merged = {
+            "destination": first.get("destination", req.destination),
+            "summary": first.get("summary", f"An unforgettable {total_days}-day journey through {req.destination}."),
+            "estimated_total_cost": first.get("estimated_total_cost", f"${total_days * 120} - ${total_days * 200}"),
+            "days": all_days,
+            "packing_list": first.get("packing_list"),
+        }
+
+        return ItineraryData(**merged)
 
     def regenerate_day(self, day_number: int, current_day: Dict[str, Any], feedback: str, trip_context: Dict[str, Any]) -> DayPlan:
         """

@@ -77,6 +77,7 @@ export default function TripPlanningForm() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [loadingStage, setLoadingStage] = useState(0);
+  const [chunkProgress, setChunkProgress] = useState(null);
   const [apiError, setApiError] = useState(null);
   const [generatedTrip, setGeneratedTrip] = useState(null);
   const [userPrefs, setUserPrefs] = useState(null);
@@ -136,6 +137,13 @@ export default function TripPlanningForm() {
       newErrors.endDate = 'Select an end date';
     } else if (formData.startDate && formData.endDate < formData.startDate) {
       newErrors.endDate = 'End date cannot be earlier than start date';
+    } else if (formData.startDate) {
+      const start = new Date(formData.startDate + 'T00:00:00');
+      const end = new Date(formData.endDate + 'T00:00:00');
+      const daysDiff = Math.round((end - start) / 86400000) + 1;
+      if (daysDiff > 90) {
+        newErrors.endDate = 'Maximum supported trip duration is 90 days (3 months)';
+      }
     }
 
     if (!formData.budget) {
@@ -175,12 +183,17 @@ export default function TripPlanningForm() {
     if (!validate()) return;
 
     setLoading(true);
+    setChunkProgress(null);
+
+    const addDaysUTC = (dateStr, daysToAdd) => {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + daysToAdd));
+      return dt.toISOString().split('T')[0];
+    };
 
     try {
-      const payload = {
+      const basePayload = {
         destination: formData.destination.trim(),
-        start_date: formData.startDate,
-        end_date: formData.endDate,
         budget: formData.budget,
         interests: formData.interests,
         travel_style: formData.travelStyle,
@@ -188,7 +201,104 @@ export default function TripPlanningForm() {
         mobility_notes: (showPreferences && userPrefs?.mobility_notes?.trim()) ? userPrefs.mobility_notes.trim() : undefined,
       };
 
-      const result = await generateItinerary(payload);
+      const startMs = Date.parse(formData.startDate + 'T00:00:00Z');
+      const endMs = Date.parse(formData.endDate + 'T00:00:00Z');
+      const totalDays = Math.round((endMs - startMs) / 86400000) + 1;
+
+      let finalItinerary;
+
+      if (totalDays <= 10) {
+        const result = await generateItinerary({
+          ...basePayload,
+          start_date: formData.startDate,
+          end_date: formData.endDate,
+          day_offset: 0,
+          total_trip_days: totalDays,
+        });
+        finalItinerary = result?.data?.itinerary || result?.data || basePayload;
+      } else {
+        // Chunked generation (10 days per segment) so 1-month or 2-month trips never timeout and always generate ALL days
+        const CHUNK_SIZE = 10;
+        const chunks = [];
+        for (let offset = 0; offset < totalDays; offset += CHUNK_SIZE) {
+          const count = Math.min(CHUNK_SIZE, totalDays - offset);
+          chunks.push({
+            start_date: addDaysUTC(formData.startDate, offset),
+            end_date: addDaysUTC(formData.startDate, offset + count - 1),
+            day_offset: offset,
+            startDayNum: offset + 1,
+            endDayNum: offset + count,
+          });
+        }
+
+        const allDays = [];
+        let firstChunkItinerary = null;
+
+        // Run in pairs of 2 chunks to balance speed and Vercel stability
+        for (let i = 0; i < chunks.length; i += 2) {
+          const batch = chunks.slice(i, i + 2);
+          const batchRangeEnd = batch[batch.length - 1].endDayNum;
+          setChunkProgress({
+            completed: i,
+            total: chunks.length,
+            label: `Crafting Days ${batch[0].startDayNum}–${batchRangeEnd} of ${totalDays}...`,
+          });
+
+          const responses = await Promise.all(
+            batch.map((c) =>
+              generateItinerary({
+                ...basePayload,
+                start_date: c.start_date,
+                end_date: c.end_date,
+                day_offset: c.day_offset,
+                total_trip_days: totalDays,
+              })
+            )
+          );
+
+          responses.forEach((res) => {
+            const itin = res?.data?.itinerary || res?.data;
+            if (!firstChunkItinerary && itin) firstChunkItinerary = itin;
+            if (itin?.days && Array.isArray(itin.days)) {
+              allDays.push(...itin.days);
+            }
+          });
+        }
+
+        allDays.sort((a, b) => (a.day_number || 0) - (b.day_number || 0));
+
+        // Estimate realistic total trip cost across all generated days
+        let estMin = 0;
+        let estMax = 0;
+        allDays.forEach((day) => {
+          day.activities?.forEach((act) => {
+            const m = String(act.cost_estimate || '').match(/\$\s*(\d+[\d,]*)/g);
+            if (m && m.length > 0) {
+              const nums = m.map((s) => parseFloat(s.replace(/[^\d.]/g, ''))).filter((n) => !isNaN(n));
+              if (nums.length === 1) {
+                estMin += nums[0];
+                estMax += nums[0];
+              } else if (nums.length >= 2) {
+                estMin += Math.min(...nums);
+                estMax += Math.max(...nums);
+              }
+            }
+          });
+        });
+
+        const estCostStr = estMin > 0
+          ? `$${Math.round(estMin).toLocaleString()} - $${Math.round(estMax).toLocaleString()}`
+          : (firstChunkItinerary?.estimated_total_cost || `$${(totalDays * 100).toLocaleString()} - $${(totalDays * 180).toLocaleString()}`);
+
+        finalItinerary = {
+          destination: firstChunkItinerary?.destination || formData.destination.trim(),
+          summary: firstChunkItinerary?.summary || `A comprehensive ${totalDays}-day personalized journey through ${formData.destination.trim()}.`,
+          estimated_total_cost: estCostStr,
+          days: allDays,
+          packing_list: firstChunkItinerary?.packing_list || null,
+        };
+      }
+
       const tripObj = {
         id: 'new',
         destination: formData.destination.trim(),
@@ -197,7 +307,7 @@ export default function TripPlanningForm() {
         budget: formData.budget,
         travel_style: formData.travelStyle,
         interests: formData.interests,
-        itinerary_data: result?.data?.itinerary || result?.data || payload,
+        itinerary_data: finalItinerary,
         created_at: new Date().toISOString(),
       };
       // Save directly into session and navigate to the rich Trip View with Map & Weather
@@ -211,6 +321,7 @@ export default function TripPlanningForm() {
       setApiError(message);
     } finally {
       setLoading(false);
+      setChunkProgress(null);
     }
   };
 
@@ -457,10 +568,12 @@ export default function TripPlanningForm() {
                 </div>
                 <div>
                   <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-                    {LOADING_STAGES[loadingStage].title}
+                    {chunkProgress ? chunkProgress.label : LOADING_STAGES[loadingStage].title}
                   </h4>
                   <p style={{ fontSize: '0.84rem', color: '#94a3b8', margin: '0.2rem 0 0 0' }}>
-                    {LOADING_STAGES[loadingStage].desc}
+                    {chunkProgress
+                      ? `Building your extended multi-day itinerary in smart segments (${chunkProgress.completed + 1} of ${chunkProgress.total} batches)...`
+                      : LOADING_STAGES[loadingStage].desc}
                   </p>
                 </div>
               </div>
@@ -470,7 +583,9 @@ export default function TripPlanningForm() {
                 <div 
                   style={{ 
                     height: '100%', 
-                    width: `${((loadingStage + 1) / LOADING_STAGES.length) * 100}%`, 
+                    width: chunkProgress
+                      ? `${Math.max(12, Math.round(((chunkProgress.completed + 1) / chunkProgress.total) * 100))}%`
+                      : `${((loadingStage + 1) / LOADING_STAGES.length) * 100}%`, 
                     background: 'linear-gradient(90deg, #38bdf8 0%, #3b82f6 50%, #8b5cf6 100%)',
                     borderRadius: '999px',
                     transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -479,7 +594,11 @@ export default function TripPlanningForm() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.65rem', fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
-                <span>Phase {loadingStage + 1} of {LOADING_STAGES.length}</span>
+                <span>
+                  {chunkProgress
+                    ? `Segment ${chunkProgress.completed + 1} of ${chunkProgress.total}`
+                    : `Phase ${loadingStage + 1} of ${LOADING_STAGES.length}`}
+                </span>
                 <span>Optimizing with Groq LLaMA</span>
               </div>
             </div>

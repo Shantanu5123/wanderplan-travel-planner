@@ -13,6 +13,8 @@ class TripCreateRequest(BaseModel):
     travel_style: str = Field(..., example="relaxed", description="relaxed, fast-paced, balanced, adventure")
     dietary_notes: Optional[str] = Field(None, example="Vegetarian, no shellfish")
     mobility_notes: Optional[str] = Field(None, example="Prefer accessible routes, minimal steep stairs")
+    day_offset: int = Field(0, ge=0, description="Starting day offset for chunked multi-week/month generation")
+    total_trip_days: Optional[int] = Field(None, ge=1, description="Total days of the full trip when generating in chunks")
 
 
 class TripResponse(BaseModel):

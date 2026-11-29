@@ -749,37 +749,66 @@ export default function TripDetailPage({ tripId }) {
           destination={trip.destination}
         />
 
-        {/* Day Tabs Switcher */}
-        <div style={{ display: 'flex', gap: '0.75rem', overflowX: 'auto', padding: '0.25rem 0 0.5rem 0' }}>
-          {days.map((day, idx) => {
-            const num = day.day_number || idx + 1;
-            const isActive = activeDayTab === num;
-            return (
-              <button
-                key={num}
-                onClick={() => setActiveDayTab(num)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.85rem 1.6rem',
-                  borderRadius: '14px',
-                  border: isActive ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.12)',
-                  backgroundColor: isActive ? 'rgba(59, 130, 246, 0.2)' : 'rgba(22, 30, 49, 0.55)',
-                  backdropFilter: 'blur(16px)',
-                  color: isActive ? '#ffffff' : '#cbd5e1',
-                  fontWeight: isActive ? 800 : 600,
-                  fontSize: '0.98rem',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease',
-                  boxShadow: isActive ? '0 4px 18px rgba(59, 130, 246, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-                }}
-              >
-                <span>Day {num}</span>
-              </button>
-            );
-          })}
+        {/* Day Tabs Switcher (with quick Jump-to-Day dropdown for multi-week / 2-month trips) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          {days.length > 7 && (
+            <select
+              aria-label="Jump to day"
+              value={activeDayTab}
+              onChange={(e) => setActiveDayTab(Number(e.target.value))}
+              style={{
+                padding: '0.85rem 1rem',
+                borderRadius: '14px',
+                border: '1px solid rgba(56, 189, 248, 0.4)',
+                background: 'rgba(15, 23, 42, 0.9)',
+                color: '#f8fafc',
+                fontWeight: 700,
+                fontSize: '0.92rem',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              {days.map((day, idx) => {
+                const num = day.day_number || idx + 1;
+                return (
+                  <option key={num} value={num}>
+                    Day {num}{day.theme ? ` — ${day.theme.slice(0, 26)}` : ''}
+                  </option>
+                );
+              })}
+            </select>
+          )}
+          <div style={{ display: 'flex', gap: '0.75rem', overflowX: 'auto', padding: '0.25rem 0 0.5rem 0', flex: 1 }}>
+            {days.map((day, idx) => {
+              const num = day.day_number || idx + 1;
+              const isActive = activeDayTab === num;
+              return (
+                <button
+                  key={num}
+                  onClick={() => setActiveDayTab(num)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.85rem 1.6rem',
+                    borderRadius: '14px',
+                    border: isActive ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.12)',
+                    backgroundColor: isActive ? 'rgba(59, 130, 246, 0.2)' : 'rgba(22, 30, 49, 0.55)',
+                    backdropFilter: 'blur(16px)',
+                    color: isActive ? '#ffffff' : '#cbd5e1',
+                    fontWeight: isActive ? 800 : 600,
+                    fontSize: '0.98rem',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.15s ease',
+                    boxShadow: isActive ? '0 4px 18px rgba(59, 130, 246, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+                  }}
+                >
+                  <span>Day {num}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Split Layout: Day Itinerary Cards on Left, Sticky Interactive Map on Right */}
