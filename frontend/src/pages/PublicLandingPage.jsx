@@ -211,13 +211,13 @@ export default function PublicLandingPage() {
       </div>
 
       {/* (2) Hero Section + Glassmorphic Trip Search Bar (Destination, Dates, Budget, Travelers) */}
-      <section ref={heroRef} className="relative z-10 max-w-6xl mx-auto px-4 pt-14 pb-20 sm:pt-20 sm:pb-28">
+      <section ref={heroRef} className="relative z-10 max-w-6xl mx-auto px-4 pt-8 pb-16 sm:pt-12 sm:pb-24">
         <motion.div style={{ y: heroY, opacity: heroOpacity }} className="text-center flex flex-col items-center">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-4 py-1.5 text-xs sm:text-sm font-semibold text-cyan-300 mb-6 shadow-lg"
+            className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-4 py-1.5 text-xs sm:text-sm font-semibold text-cyan-300 mb-5 shadow-lg"
           >
             <Sparkles size={14} className="text-cyan-400" />
             <span>Next-Generation AI Travel Architect</span>
@@ -242,7 +242,7 @@ export default function PublicLandingPage() {
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.16 }}
-            className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed"
+            className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed"
           >
             Craft day-by-day travel journeys in seconds with real GPS route maps, live Open-Meteo weather forecasts, smart packing checklists, and multi-month itinerary planning.
           </motion.p>
@@ -253,11 +253,11 @@ export default function PublicLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.24 }}
             onSubmit={handleHeroSearchSubmit}
-            className="mt-10 w-full max-w-5xl rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-3 sm:p-4 shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
+            className="mt-8 w-full max-w-5xl rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-3 sm:p-4 shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
           >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
               {/* Destination */}
-              <div className="md:col-span-4 flex items-center gap-3 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
+              <div className="md:col-span-3 flex items-center gap-3 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
                 <MapPin size={18} className="text-cyan-400 shrink-0" />
                 <div className="w-full min-w-0">
                   <label htmlFor="hero-dest" className="block text-[11px] uppercase tracking-wider font-bold text-slate-400">
@@ -275,27 +275,27 @@ export default function PublicLandingPage() {
               </div>
 
               {/* Dates */}
-              <div className="md:col-span-3 flex items-center gap-2.5 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
+              <div className="md:col-span-4 flex items-center gap-2.5 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
                 <Calendar size={18} className="text-indigo-400 shrink-0" />
                 <div className="w-full min-w-0">
                   <span className="block text-[11px] uppercase tracking-wider font-bold text-slate-400">
                     Dates
                   </span>
-                  <div className="flex items-center gap-1 text-xs text-white font-semibold">
+                  <div className="flex items-center gap-1.5 text-xs text-white font-semibold">
                     <input
                       aria-label="Start date"
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="bg-transparent text-white text-xs font-semibold focus:outline-none w-full"
+                      className="bg-transparent text-white text-xs font-semibold focus:outline-none min-w-0 flex-1"
                     />
-                    <span className="text-slate-500">→</span>
+                    <span className="text-slate-500 shrink-0">→</span>
                     <input
                       aria-label="End date"
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="bg-transparent text-white text-xs font-semibold focus:outline-none w-full"
+                      className="bg-transparent text-white text-xs font-semibold focus:outline-none min-w-0 flex-1 pr-1"
                     />
                   </div>
                 </div>
@@ -384,7 +384,7 @@ export default function PublicLandingPage() {
           <button
             type="button"
             onClick={scrollToTimeline}
-            className="mt-12 inline-flex flex-col items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-cyan-300 transition cursor-pointer bg-transparent border-0"
+            className="mt-7 inline-flex flex-col items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-cyan-300 transition cursor-pointer bg-transparent border-0"
           >
             <span>Scroll to explore day-by-day timeline</span>
             <ChevronDown size={18} className="animate-bounce text-cyan-400" />
