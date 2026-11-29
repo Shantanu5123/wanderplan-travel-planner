@@ -161,6 +161,12 @@ export default function ItineraryView({ tripData, onModify, onSaved }) {
       return;
     }
 
+    if (!supabase) {
+      setSaved(true);
+      setSaving(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.from('trips').insert([
         {

@@ -112,7 +112,7 @@ export default function DashboardPage() {
       } catch (err) {}
 
       // 2. Remove from Supabase if not a pure local trip
-      if (user && !user.isGuest && !String(tripId).startsWith('trip_')) {
+      if (supabase && user && !user.isGuest && !String(tripId).startsWith('trip_')) {
         await supabase.from('trips').delete().eq('id', tripId);
       }
       setTrips((prev) => prev.filter((t) => t.id !== tripId));

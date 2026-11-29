@@ -473,7 +473,7 @@ export default function ExplorePage() {
     // If valid UUID format, try saving to Supabase too
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id);
 
-    if (isUuid && !user.isGuest) {
+    if (supabase && isUuid && !user.isGuest) {
       try {
         const { data, error } = await supabase.from('trips').insert([
           {

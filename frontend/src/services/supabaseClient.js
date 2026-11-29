@@ -15,4 +15,6 @@ export const isSupabaseConfigured = Boolean(
   !supabaseAnonKey.includes('your_supabase_anon_key')
 );
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null;

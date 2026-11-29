@@ -259,7 +259,7 @@ export default function TripDetailPage({ tripId }) {
 
     let finalSavedTrip = tripRecord;
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id);
-    if (isUuid && !user.isGuest) {
+    if (supabase && isUuid && !user.isGuest) {
       try {
         const { data } = await supabase.from('trips').insert([
           {
@@ -386,7 +386,7 @@ export default function TripDetailPage({ tripId }) {
 
     // Save to Supabase if logged-in real user
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id);
-    if (isUuid && !user.isGuest) {
+    if (supabase && isUuid && !user.isGuest) {
       try {
         const { data } = await supabase.from('trips').insert([
           {
@@ -422,7 +422,7 @@ export default function TripDetailPage({ tripId }) {
     if (!confirm('Are you sure you want to delete this trip itinerary?')) return;
     setDeleteLoading(true);
     try {
-      if (trip.id && trip.id !== 'new') {
+      if (supabase && trip.id && trip.id !== 'new') {
         await supabase.from('trips').delete().eq('id', trip.id);
       }
       sessionStorage.removeItem('viewing_trip');
