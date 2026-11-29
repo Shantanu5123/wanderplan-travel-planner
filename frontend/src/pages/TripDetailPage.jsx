@@ -40,7 +40,9 @@ import {
   FileText,
   Plane,
   Building,
-  ExternalLink
+  ExternalLink,
+  Users,
+  Train
 } from 'lucide-react';
 import { buildGoogleFlightsUrl, buildBookingHotelsUrl, buildGoogleHotelsUrl } from '../services/bookingLinks';
 
@@ -615,6 +617,11 @@ export default function TripDetailPage({ tripId }) {
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0', textTransform: 'capitalize' }}>
                 <Coins size={14} color="#f59e0b" /> {trip.budget || 'Moderate'} Budget
               </span>
+              {trip.traveler_type && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0', textTransform: 'capitalize' }}>
+                  <Users size={14} color="#34d399" /> {trip.traveler_type} ({trip.group_size || 1} {(trip.group_size || 1) === 1 ? 'traveler' : 'travelers'})
+                </span>
+              )}
               {itinerary.estimated_total_cost && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(59, 130, 246, 0.18)', backdropFilter: 'blur(8px)', border: '1px solid rgba(59, 130, 246, 0.35)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 700, color: '#60a5fa' }}>
                   Est. Cost: {formatCost(itinerary.estimated_total_cost)}
@@ -759,6 +766,36 @@ export default function TripDetailPage({ tripId }) {
           tripId={trip.id}
           destination={trip.destination}
         />
+
+        {/* Recommended Accommodations & Transportation Logistics */}
+        {((itinerary.accommodation_suggestions?.length > 0) || (itinerary.transportation_tips?.length > 0)) && (
+          <div className="glass-card" style={{ borderRadius: '20px', padding: '1.5rem 1.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
+            {itinerary.accommodation_suggestions?.length > 0 && (
+              <div>
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0 0 0.75rem 0', fontSize: '1.05rem', fontWeight: 700, color: '#60a5fa' }}>
+                  <Building size={18} /> Recommended Accommodations
+                </h3>
+                <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65 }}>
+                  {itinerary.accommodation_suggestions.map((stay, idx) => (
+                    <li key={idx} style={{ marginBottom: '0.35rem' }}>{stay}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {itinerary.transportation_tips?.length > 0 && (
+              <div>
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0 0 0.75rem 0', fontSize: '1.05rem', fontWeight: 700, color: '#34d399' }}>
+                  <Train size={18} /> Transportation &amp; Logistics
+                </h3>
+                <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65 }}>
+                  {itinerary.transportation_tips.map((tip, idx) => (
+                    <li key={idx} style={{ marginBottom: '0.35rem' }}>{tip}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Day Tabs Switcher (with quick Jump-to-Day dropdown for multi-week / 2-month trips) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>

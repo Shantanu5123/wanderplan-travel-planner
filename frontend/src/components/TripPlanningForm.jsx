@@ -318,6 +318,8 @@ export default function TripPlanningForm() {
           estimated_total_cost: estCostStr,
           days: allDays,
           packing_list: firstChunkItinerary?.packing_list || null,
+          accommodation_suggestions: firstChunkItinerary?.accommodation_suggestions || [],
+          transportation_tips: firstChunkItinerary?.transportation_tips || [],
         };
       }
 
@@ -328,6 +330,8 @@ export default function TripPlanningForm() {
         end_date: formData.endDate,
         budget: formData.budget,
         travel_style: formData.travelStyle,
+        traveler_type: formData.travelerType || 'solo',
+        group_size: Math.max(1, Math.min(25, Number(formData.groupSize) || 1)),
         interests: formData.interests,
         itinerary_data: finalItinerary,
         created_at: new Date().toISOString(),
