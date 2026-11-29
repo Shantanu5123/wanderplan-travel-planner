@@ -183,6 +183,16 @@ export default function PublicLandingPage() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                const el = document.getElementById('engine-features');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-3.5 py-1.5 rounded-full text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer bg-transparent border-0"
+            >
+              Features
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/explore')}
               className="px-3.5 py-1.5 rounded-full text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer bg-transparent border-0"
             >
@@ -518,6 +528,258 @@ export default function PublicLandingPage() {
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* (4) Scroll-Triggered 4-Pillar Website Feature Showcase */}
+      <section id="engine-features" className="relative z-10 max-w-6xl mx-auto px-4 py-16 sm:py-24">
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-indigo-300">
+            <Sparkles size={13} /> Interactive Engine
+          </span>
+          <h2 className="mt-4 text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Everything You Need To Wander Smarter
+          </h2>
+          <p className="mt-3 text-slate-300 max-w-2xl mx-auto text-sm sm:text-base">
+            Explore the four intelligent pillars powering WanderPlan as you scroll.
+          </p>
+        </motion.div>
+
+        <div className="space-y-20">
+          {/* Pillar 01: AI Itinerary Architect */}
+          <motion.div
+            initial={{ opacity: 0, y: 44 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            <div className="lg:col-span-5 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 px-3 py-1 text-xs font-bold text-cyan-300">
+                <Sparkles size={13} /> Step 01 / Generation
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                AI Daily Itinerary Architect
+              </h3>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Generate balanced morning, afternoon, and evening schedules for 2 days or 2 months—complete with realistic ticket costs, dining tips, and optional dietary & mobility customization.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">✨ Up to 90-Day Trips</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">🥗 Dietary & Mobility</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">💱 Multi-Currency</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">Kyoto, Japan • Day 1 Preview</span>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-400">Balanced Pace</span>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between rounded-2xl bg-slate-950/50 border border-white/10 p-3.5">
+                    <div>
+                      <span className="text-[11px] font-bold text-cyan-400 uppercase">08:00 AM • Morning</span>
+                      <p className="text-sm font-bold text-white">Fushimi Inari-taisha Hike</p>
+                    </div>
+                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-xs font-bold text-emerald-300">Free</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-2xl bg-slate-950/50 border border-white/10 p-3.5">
+                    <div>
+                      <span className="text-[11px] font-bold text-indigo-400 uppercase">01:30 PM • Afternoon</span>
+                      <p className="text-sm font-bold text-white">Nishiki Market Street Food & Matcha</p>
+                    </div>
+                    <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-xs font-bold text-white">$18</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-2xl bg-slate-950/50 border border-white/10 p-3.5">
+                    <div>
+                      <span className="text-[11px] font-bold text-purple-400 uppercase">06:30 PM • Evening</span>
+                      <p className="text-sm font-bold text-white">Pontocho Alley Riverside Izakaya</p>
+                    </div>
+                    <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-xs font-bold text-white">$32</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Pillar 02: Interactive Leaflet GPS Map */}
+          <motion.div
+            initial={{ opacity: 0, y: 44 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            <div className="lg:col-span-7 order-2 lg:order-1">
+              <div className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] relative overflow-hidden">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                    <Navigation size={13} /> Leaflet OpenStreetMap Route
+                  </span>
+                  <span className="rounded-full bg-cyan-500/20 border border-cyan-400/30 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300">
+                    3 Numbered Pins
+                  </span>
+                </div>
+                <div className="relative h-56 rounded-2xl bg-[#070b14] border border-white/10 overflow-hidden flex items-center justify-center">
+                  {/* Subtle grid lines simulating map tiles */}
+                  <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(to right, rgba(56,189,248,0.2) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.2) 1px, transparent 1px)', backgroundSize: '36px 36px' }} />
+                  <svg viewBox="0 0 400 180" className="w-full h-full relative z-10">
+                    <path d="M 65 130 Q 155 40 215 95 T 335 55" fill="none" stroke="#38bdf8" strokeWidth="3" strokeDasharray="7 6" />
+                    <g transform="translate(65, 130)">
+                      <circle r="13" fill="#0ea5e9" stroke="#ffffff" strokeWidth="2.5" />
+                      <text textAnchor="middle" dy="4" fill="#ffffff" fontSize="11" fontWeight="bold">1</text>
+                    </g>
+                    <g transform="translate(215, 95)">
+                      <circle r="13" fill="#6366f1" stroke="#ffffff" strokeWidth="2.5" />
+                      <text textAnchor="middle" dy="4" fill="#ffffff" fontSize="11" fontWeight="bold">2</text>
+                    </g>
+                    <g transform="translate(335, 55)">
+                      <circle r="13" fill="#10b981" stroke="#ffffff" strokeWidth="2.5" />
+                      <text textAnchor="middle" dy="4" fill="#ffffff" fontSize="11" fontWeight="bold">3</text>
+                    </g>
+                  </svg>
+                  <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2 justify-between z-20">
+                    <span className="rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-semibold text-white">1. Fushimi Inari</span>
+                    <span className="rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-semibold text-white">2. Kiyomizu-dera</span>
+                    <span className="rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-semibold text-white">3. Gion District</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 px-3 py-1 text-xs font-bold text-indigo-300">
+                <Navigation size={13} /> Step 02 / Navigation
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Interactive GPS Route Mapping
+              </h3>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Every stop is plotted with real coordinates on an interactive Leaflet & OpenStreetMap canvas. Drag-and-drop to reorder stops or swap activities with one click, and the route updates instantly.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">📍 Real Coordinates</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">🔄 Drag & Reorder</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">⚡ AI Swap Stop</span>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Pillar 03: Live Open-Meteo Weather & Smart Packing */}
+          <motion.div
+            initial={{ opacity: 0, y: 44 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            <div className="lg:col-span-5 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-1 text-xs font-bold text-amber-300">
+                <Sun size={13} /> Step 03 / Intelligence
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Live Weather & Smart Packing
+              </h3>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Real-time Open-Meteo temperature and rain forecasts sync directly with your trip dates, paired with an interactive packing checklist that remembers every checked item.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">⛅ Live Open-Meteo</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">🎒 Persistent Checklist</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">📄 PDF Export</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] space-y-4">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-slate-950/50 border border-white/10 p-3 text-center">
+                    <span className="block text-xs font-bold text-slate-400">Fri</span>
+                    <Sun size={20} className="text-amber-400 mx-auto my-1.5" />
+                    <span className="text-sm font-extrabold text-white">21° / 13°</span>
+                  </div>
+                  <div className="rounded-2xl bg-slate-950/50 border border-white/10 p-3 text-center">
+                    <span className="block text-xs font-bold text-slate-400">Sat</span>
+                    <CloudSun size={20} className="text-cyan-400 mx-auto my-1.5" />
+                    <span className="text-sm font-extrabold text-white">19° / 12°</span>
+                  </div>
+                  <div className="rounded-2xl bg-slate-950/50 border border-white/10 p-3 text-center">
+                    <span className="block text-xs font-bold text-slate-400">Sun</span>
+                    <Sun size={20} className="text-amber-400 mx-auto my-1.5" />
+                    <span className="text-sm font-extrabold text-white">22° / 14°</span>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-slate-950/50 border border-white/10 p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-white">AI Packing Essentials</span>
+                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">2/3 Packed</span>
+                  </div>
+                  <div className="space-y-2 text-xs text-slate-300">
+                    <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-400" /> Comfortable walking sneakers</div>
+                    <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-400" /> Type-A adapter & power bank</div>
+                    <div className="flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-full border border-slate-500 inline-block" /> Lightweight rain shell</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Pillar 04: WanderBot AI Companion */}
+          <motion.div
+            initial={{ opacity: 0, y: 44 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            <div className="lg:col-span-7 order-2 lg:order-1">
+              <div className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] space-y-3">
+                <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 flex items-center justify-center">
+                    <Bot size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-extrabold text-white">WanderBot Concierge</p>
+                    <p className="text-[11px] text-emerald-400">Online • Instant AI Scout</p>
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-indigo-500/20 border border-indigo-400/30 p-3 text-xs text-white ml-8">
+                  “Suggest a quiet sunset temple in Kyoto away from big tour crowds.”
+                </div>
+                <div className="rounded-2xl bg-slate-950/60 border border-white/10 p-3 text-xs text-slate-200 mr-6 leading-relaxed">
+                  Try <strong className="text-cyan-300">Shōren-in Temple</strong> or <strong className="text-cyan-300">Yoshida Hill</strong> at 5:15 PM — serene garden views with soft lantern lighting and almost no crowds.
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 border border-purple-400/30 px-3 py-1 text-xs font-bold text-purple-300">
+                <Bot size={13} /> Step 04 / Companion
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Ask WanderBot AI Concierge
+              </h3>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Chat naturally anytime with WanderBot to discover hidden gems, local transit hacks, or build an entire custom itinerary right inside the floating assistant.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">💬 24/7 Local Scout</span>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">⚡ Instant Itinerary JSON</span>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </section>
 
