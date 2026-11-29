@@ -226,22 +226,64 @@ class GroqItineraryService:
                 f"Return ONLY valid JSON: {{\"days\": [ ... {missing_count} day objects with day_number, date, theme, and 2-3 activities with latitude/longitude ... ]}}."
             )
             try:
-                fill_resp = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": fill_prompt},
-                    ],
-                    temperature=0.7,
-                    max_tokens=4096,
-                    response_format={"type": "json_object"},
-                )
-                fill_parsed = json.loads(fill_resp.choices[0].message.content)
+                fill_parsed = self._call_groq_json(system_prompt, fill_prompt, max_tokens=4096)
                 fill_raw = fill_parsed.get("days", []) if isinstance(fill_parsed, dict) else []
                 extra_days = self._clean_days(fill_raw[:missing_count], missing_start, missing_offset, req.destination)
                 cleaned_days.extend(extra_days)
             except Exception as fill_err:
                 logger.warning(f"Fallback fill for missing days failed: {fill_err}")
+
+        # Guarantee exact day count: if LLM still fell short, pad remaining days cleanly using destination coordinates
+        if len(cleaned_days) < chunk_days:
+            ref_lat, ref_lon = 0.0, 0.0
+            for d in cleaned_days:
+                for a in d.get("activities", []):
+                    if a.get("latitude") and a.get("longitude"):
+                        ref_lat, ref_lon = a["latitude"], a["longitude"]
+                        break
+                if ref_lat or ref_lon:
+                    break
+            while len(cleaned_days) < chunk_days:
+                idx = len(cleaned_days)
+                day_num = day_offset + idx + 1
+                day_date = str(chunk_start_date + timedelta(days=idx))
+                cleaned_days.append({
+                    "day_number": day_num,
+                    "date": day_date,
+                    "theme": f"Local Discovery & Neighborhoods in {req.destination}",
+                    "activities": [
+                        {
+                            "time_slot": "Morning",
+                            "title": f"Morning Walk & Cafe Culture in {req.destination}",
+                            "description": f"Start Day {day_num} with a relaxed stroll through local streets, artisan bakeries, and neighborhood parks.",
+                            "location": req.destination,
+                            "cost_estimate": "$15",
+                            "travel_tips": "Ask locals for their favorite neighborhood breakfast spot.",
+                            "latitude": ref_lat,
+                            "longitude": ref_lon,
+                        },
+                        {
+                            "time_slot": "Afternoon",
+                            "title": f"Cultural Landmarks & Markets",
+                            "description": f"Explore regional markets, local boutiques, and hidden cultural gems around {req.destination}.",
+                            "location": req.destination,
+                            "cost_estimate": "$25",
+                            "travel_tips": "Use public transit or walking paths to discover quieter streets.",
+                            "latitude": ref_lat,
+                            "longitude": ref_lon,
+                        },
+                        {
+                            "time_slot": "Evening",
+                            "title": f"Evening Dining & Sunset Views",
+                            "description": f"Enjoy authentic regional cuisine and an evening promenade in {req.destination}.",
+                            "location": req.destination,
+                            "cost_estimate": "$35",
+                            "travel_tips": "Arrive 20 minutes before sunset for the best views.",
+                            "latitude": ref_lat,
+                            "longitude": ref_lon,
+                        },
+                    ],
+                })
 
         parsed["days"] = cleaned_days
         return parsed
