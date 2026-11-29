@@ -445,7 +445,7 @@ export default function PublicLandingPage() {
                 <div className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.45)] hover:border-cyan-400/40 transition-colors">
                   <div className="grid grid-cols-1 md:grid-cols-12">
                     {/* Destination Photo */}
-                    <div className="md:col-span-5 relative min-h-[220px]">
+                    <div className="md:col-span-5 relative h-56 md:h-[320px]">
                       <img
                         src={item.image}
                         alt={item.destination}

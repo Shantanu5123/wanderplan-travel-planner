@@ -130,7 +130,7 @@ export default function Footer() {
               © {new Date().getFullYear()} WanderPlan AI. Built for travelers worldwide.
             </p>
             <div className="footer-bottom-links">
-              <span className="build-ver">v2.4 Production</span>
+              <span className="build-ver">v2.5 Production</span>
               <a 
                 href="https://github.com/Shantanu5123/wanderplan-travel-planner" 
                 target="_blank" 

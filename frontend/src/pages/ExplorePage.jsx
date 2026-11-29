@@ -509,7 +509,7 @@ export default function ExplorePage() {
       travelStyle: trip.travel_style,
       interests: trip.interests,
     }));
-    navigate('/');
+    navigate('/plan');
   };
 
   return (
@@ -564,7 +564,7 @@ export default function ExplorePage() {
             </div>
 
             {/* Category Chips */}
-            <div style={{ display: 'flex', gap: '0.65rem', overflowX: 'auto', paddingBottom: '0.4rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', paddingBottom: '0.4rem' }}>
               {categories.map((cat) => (
                 <button
                   key={cat}
@@ -592,14 +592,14 @@ export default function ExplorePage() {
 
         {/* Results Counter */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#94a3b8', fontSize: '0.95rem' }}>
-          <span>Showing <strong>{filteredTrips.length}</strong> handcrafted itineraries</span>
+          <span>Showing <strong>{filteredTrips.length}</strong> handcrafted {filteredTrips.length === 1 ? 'itinerary' : 'itineraries'}</span>
           {selectedCategory !== 'All' && (
             <span>Filtered by: <strong style={{ color: '#00f59b' }}>{selectedCategory}</strong></span>
           )}
         </div>
 
         {/* Itineraries Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '2rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))', gap: '2rem' }}>
           {filteredTrips.length === 0 ? (
             <div className="glass-card" style={{ gridColumn: '1 / -1', padding: '4rem 2rem', textAlign: 'center' }}>
               <Compass size={48} style={{ color: '#ff6a00', margin: '0 auto 1rem auto' }} />

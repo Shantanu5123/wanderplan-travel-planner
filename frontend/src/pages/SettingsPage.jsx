@@ -105,7 +105,7 @@ export default function SettingsPage() {
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Compass size={16} color="#6366f1" /> Default Travel Pace
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.75rem' }}>
                 {[
                   { id: 'relaxed', label: 'Relaxed', desc: '1-2 activities/day' },
                   { id: 'balanced', label: 'Balanced', desc: 'Even mix' },
@@ -129,7 +129,7 @@ export default function SettingsPage() {
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Sparkles size={16} color="#f59e0b" /> Default Budget Tier
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.75rem' }}>
                 {[
                   { id: 'budget', label: 'Budget', icon: '💰' },
                   { id: 'moderate', label: 'Moderate', icon: '✨' },
