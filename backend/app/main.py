@@ -1,3 +1,4 @@
+import os
 import time
 import logging
 from collections import defaultdict
@@ -9,6 +10,9 @@ from app.routers import itineraries, chat
 
 logger = logging.getLogger("travel_app")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
+# Determine environment — default to production for safety
+_IS_PRODUCTION = settings.APP_ENV.lower() not in ("development", "dev", "local")
 
 # In-memory sliding window rate limiter (Point 16: Rate Limit Bypass & DoS)
 # Strict rate limiting on expensive AI endpoints (/api/v1/itineraries/generate, /api/v1/chat/message)
@@ -25,6 +29,10 @@ app = FastAPI(
     title="Personalized Travel Itinerary Planner API",
     description="Backend API for AI-powered personalized travel itinerary generation, chat concierge, editing, and sharing.",
     version="0.2.1",
+    # Disable interactive docs in production to reduce attack surface
+    docs_url=None if _IS_PRODUCTION else "/docs",
+    redoc_url=None if _IS_PRODUCTION else "/redoc",
+    openapi_url=None if _IS_PRODUCTION else "/openapi.json",
 )
 
 # Domain 1, 3, 7: Security Headers & Rate Limiting Middleware (Points 2, 16, 81, 82, 83)
@@ -44,7 +52,7 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
             )
 
     # Per-IP Rate Limiting for API routes
-    if request.url.path.startswith("/api/v1/"):
+    if request.url.path.startswith("/api/"):
         client_ip = request.client.host if request.client else "unknown"
         # Support X-Forwarded-For if behind a reverse proxy/Vercel
         forwarded = request.headers.get("x-forwarded-for")
@@ -81,7 +89,15 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=()"
-    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; "
+        "frame-ancestors 'none';"
+    )
+    # Prevent caching of API responses
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 # Centralized Safe Exception Handler (Point 9: Error Handling - no stack traces leaked)
@@ -99,10 +115,13 @@ async def global_exception_handler(request: Request, exc: Exception):
 CORS_ORIGIN_REGEX = r"^https:\/\/wanderplan-[a-z0-9\-]+\.vercel\.app$"
 ALLOWED_EXPLICIT_ORIGINS = [
     "https://wanderplan-travel-planner-six.vercel.app",
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
 ]
+if not _IS_PRODUCTION:
+    ALLOWED_EXPLICIT_ORIGINS.extend([
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+    ])
 
 app.add_middleware(
     CORSMiddleware,
@@ -110,7 +129,7 @@ app.add_middleware(
     allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "Accept"],
 )
 
 # Include routers
@@ -128,26 +147,30 @@ def root():
     return {
         "status": "online",
         "service": "Personalized Travel Itinerary Planner API",
-        "docs": "/docs"
     }
 
 
 @app.get("/api/v1/health", tags=["Health"])
 def health_check():
+    # Never leak environment details in production
     return {
         "status": "healthy",
-        "app_env": settings.APP_ENV,
         "service": "travel-itinerary-backend"
     }
+
 
 # Liveness and Readiness Probes (Point 48: Health Checks)
 @app.get("/healthz", tags=["Health"])
 def liveness():
     return {"status": "ok"}
 
+
 @app.get("/readyz", tags=["Health"])
 def readiness():
     is_ready = bool(settings.GROQ_API_KEY)
+    # Only expose detailed config status in non-production environments
+    if _IS_PRODUCTION:
+        return {"status": "ready" if is_ready else "degraded"}
     return {
         "status": "ready" if is_ready else "degraded",
         "groq_configured": bool(settings.GROQ_API_KEY),

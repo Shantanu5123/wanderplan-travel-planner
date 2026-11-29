@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Literal
 from app.config import settings
 from app.services.knowledge_service import knowledge_base
 import json
@@ -14,8 +14,8 @@ router = APIRouter(prefix="/api/v1/chat", tags=["Travel Concierge Chatbot"])
 
 
 class Message(BaseModel):
-    role: str = Field(..., description="user or assistant or system")
-    content: str = Field(..., max_length=2000, description="Chat message content, capped at 2000 characters")
+    role: Literal["user", "assistant"] = Field(..., description="user or assistant")
+    content: str = Field(..., min_length=1, max_length=2000, description="Chat message content, capped at 2000 characters")
 
 
 class ChatRequest(BaseModel):
@@ -31,6 +31,8 @@ INJECTION_PATTERNS = [
     r"(?i)reveal\s+(your\s+)?(initial|system|hidden)\s+instructions",
     r"(?i)you\s+are\s+now\s+in\s+developer\s+mode",
     r"(?i)dan\s+mode",
+    r"(?i)jailbreak",
+    r"<\|im_start\|>|<\|im_end\|>|</s>|\[INST\]|\[/INST\]",
 ]
 
 def sanitize_user_prompt(text: str) -> str:
@@ -205,4 +207,4 @@ def chat_message(req: ChatRequest):
 
     except Exception as e:
         logger.error(f"Chat error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Chat service error. Please try again.")

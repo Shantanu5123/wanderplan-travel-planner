@@ -1,20 +1,45 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional
 from datetime import date
 from app.schemas.itinerary import ItineraryData
 
 
 class TripCreateRequest(BaseModel):
-    destination: str = Field(..., min_length=2, example="Kyoto, Japan")
+    destination: str = Field(..., min_length=2, max_length=200, example="Kyoto, Japan")
     start_date: date = Field(..., example="2026-12-01")
     end_date: date = Field(..., example="2026-12-05")
     budget: str = Field(..., example="moderate", description="budget, moderate, or luxury")
-    interests: List[str] = Field(..., example=["temples", "food", "nature", "photography"])
-    travel_style: str = Field(..., example="relaxed", description="relaxed, fast-paced, balanced, adventure")
-    dietary_notes: Optional[str] = Field(None, example="Vegetarian, no shellfish")
-    mobility_notes: Optional[str] = Field(None, example="Prefer accessible routes, minimal steep stairs")
-    day_offset: int = Field(0, ge=0, description="Starting day offset for chunked multi-week/month generation")
-    total_trip_days: Optional[int] = Field(None, ge=1, description="Total days of the full trip when generating in chunks")
+    interests: List[str] = Field(..., max_length=20, example=["temples", "food", "nature", "photography"])
+    travel_style: str = Field(..., max_length=50, example="relaxed", description="relaxed, fast-paced, balanced, adventure")
+    dietary_notes: Optional[str] = Field(None, max_length=500, example="Vegetarian, no shellfish")
+    mobility_notes: Optional[str] = Field(None, max_length=500, example="Prefer accessible routes, minimal steep stairs")
+    day_offset: int = Field(0, ge=0, le=365, description="Starting day offset for chunked multi-week/month generation")
+    total_trip_days: Optional[int] = Field(None, ge=1, le=365, description="Total days of the full trip when generating in chunks")
+
+    @field_validator("budget")
+    @classmethod
+    def validate_budget(cls, v):
+        allowed = {"budget", "moderate", "luxury"}
+        if v.lower() not in allowed:
+            raise ValueError(f"budget must be one of: {', '.join(allowed)}")
+        return v.lower()
+
+    @field_validator("travel_style")
+    @classmethod
+    def validate_travel_style(cls, v):
+        allowed = {"relaxed", "fast-paced", "balanced", "adventure"}
+        if v.lower() not in allowed:
+            raise ValueError(f"travel_style must be one of: {', '.join(allowed)}")
+        return v.lower()
+
+    @field_validator("interests", mode="before")
+    @classmethod
+    def validate_interests(cls, v):
+        if not isinstance(v, list):
+            raise ValueError("interests must be a list")
+        if len(v) > 20:
+            raise ValueError("interests list too long (max 20)")
+        return [str(i)[:100] for i in v]
 
 
 class TripResponse(BaseModel):

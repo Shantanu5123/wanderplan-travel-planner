@@ -44,7 +44,8 @@ CREATE POLICY "Users can insert own trips"
 CREATE POLICY "Users can update own trips"
     ON public.trips
     FOR UPDATE
-    USING (auth.uid() = user_id);
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
 
 -- Allow users to delete only their own trips
 CREATE POLICY "Users can delete own trips"

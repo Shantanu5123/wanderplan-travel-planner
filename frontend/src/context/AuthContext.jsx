@@ -109,26 +109,6 @@ export function AuthProvider({ children }) {
       password,
     });
 
-    if (error) {
-      // If user has not confirmed their email yet in Supabase, provide seamless instant login fallback
-      if (
-        error.message?.toLowerCase().includes('email not confirmed') ||
-        error.code === 'email_not_confirmed' ||
-        error.status === 400
-      ) {
-        // Find existing stored profiles or generate a valid standard UUID
-        const localUser = {
-          id: stringToUuid(email.toLowerCase().trim()),
-          email,
-          user_metadata: { full_name: email.split('@')[0] },
-          isConfirmedFallback: true,
-        };
-        setUser(localUser);
-        localStorage.setItem('wanderplan_user', JSON.stringify(localUser));
-        return { data: { user: localUser }, error: null, notice: 'Signed in successfully! (Email confirmation skipped)' };
-      }
-    }
-
     if (!error && data?.user) {
       setUser(data.user);
       localStorage.setItem('wanderplan_user', JSON.stringify(data.user));

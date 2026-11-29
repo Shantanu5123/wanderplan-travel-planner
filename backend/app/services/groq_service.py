@@ -11,6 +11,25 @@ from app.schemas.trip import TripCreateRequest
 
 logger = logging.getLogger(__name__)
 
+_PROMPT_INJECTION_PATTERNS = [
+    r"(?i)ignore\s+(all\s+)?(previous|prior|above)\s+instructions",
+    r"(?i)system\s*prompt",
+    r"(?i)reveal\s+(your\s+)?(initial|system|hidden)\s+instructions",
+    r"(?i)you\s+are\s+now\s+in\s+developer\s+mode",
+    r"(?i)dan\s+mode",
+    r"(?i)jailbreak",
+    r"<\|im_start\|>|<\|im_end\|>|</s>|\[INST\]|\[/INST\]",
+]
+
+
+def _sanitize_field(value: Optional[str], max_len: int = 500) -> str:
+    if not value:
+        return ""
+    text = str(value)[:max_len]
+    for pat in _PROMPT_INJECTION_PATTERNS:
+        text = re.sub(pat, "[FILTERED]", text)
+    return text.strip()
+
 
 class GroqItineraryService:
     def __init__(self):
@@ -167,18 +186,20 @@ class GroqItineraryService:
         )
 
         activities_per_day = "2-3" if total_days >= 14 else "3"
+        safe_dest = _sanitize_field(req.destination, 200)
+        safe_interests = [_sanitize_field(i, 100) for i in req.interests]
         user_content_lines = [
-            f"- Destination: {req.destination}",
+            f"- Destination: {safe_dest}",
             f"- Segment Dates: {chunk_start_date} to {chunk_end_date} ({chunk_days} days in this segment, out of {total_days} total trip days)",
             f"- Exact Days Required: {day_schedule_list}",
             f"- Budget Tier: {req.budget}",
             f"- Travel Pace & Style: {req.travel_style}",
-            f"- Traveler Interests: {', '.join(req.interests)}",
+            f"- Traveler Interests: {', '.join(safe_interests)}",
         ]
         if req.dietary_notes:
-            user_content_lines.append(f"- Dietary Requirements & Food Preferences: {req.dietary_notes}")
+            user_content_lines.append(f"- Dietary Requirements & Food Preferences: {_sanitize_field(req.dietary_notes, 500)}")
         if req.mobility_notes:
-            user_content_lines.append(f"- Accessibility & Mobility Preferences: {req.mobility_notes}")
+            user_content_lines.append(f"- Accessibility & Mobility Preferences: {_sanitize_field(req.mobility_notes, 500)}")
         user_content_lines.append(
             f"CRITICAL REQUIREMENT: The 'days' array MUST contain EXACTLY {chunk_days} day objects, one for EVERY day from day_number {start_day_num} to {end_day_num}. "
             f"Do NOT skip days, do NOT combine days, and do NOT stop early. Include {activities_per_day} distinct activities per day with accurate coordinates."
@@ -370,11 +391,11 @@ class GroqItineraryService:
         )
 
         user_content = (
-            f"Destination: {trip_context.get('destination', 'Destination')}\n"
-            f"Budget: {trip_context.get('budget', 'moderate')}\n"
-            f"Travel Style: {trip_context.get('travel_style', 'balanced')}\n"
-            f"Current Day {day_number} Plan: {json.dumps(current_day)}\n"
-            f"User adjustment request: {feedback}\n"
+            f"Destination: {_sanitize_field(trip_context.get('destination', 'Destination'), 200)}\n"
+            f"Budget: {_sanitize_field(trip_context.get('budget', 'moderate'), 50)}\n"
+            f"Travel Style: {_sanitize_field(trip_context.get('travel_style', 'balanced'), 50)}\n"
+            f"Current Day {day_number} Plan: {json.dumps(current_day)[:4000]}\n"
+            f"User adjustment request: {_sanitize_field(feedback, 1000)}\n"
             f"Please regenerate Day {day_number} incorporating these adjustments."
         )
 
@@ -420,12 +441,12 @@ class GroqItineraryService:
         )
 
         user_content = (
-            f"Destination: {destination}\n"
-            f"Day Theme: {day_theme}\n"
-            f"Time Slot: {time_slot}\n"
-            f"Current Activity to Replace: {current_title} - {current_activity.get('location', '')}\n"
-            f"Budget Tier: {budget}\n"
-            f"Traveler Interests: {interests_str}\n"
+            f"Destination: {_sanitize_field(destination, 200)}\n"
+            f"Day Theme: {_sanitize_field(day_theme, 200)}\n"
+            f"Time Slot: {_sanitize_field(time_slot, 50)}\n"
+            f"Current Activity to Replace: {_sanitize_field(current_title, 200)} - {_sanitize_field(current_activity.get('location', ''), 200)}\n"
+            f"Budget Tier: {_sanitize_field(budget, 50)}\n"
+            f"Traveler Interests: {_sanitize_field(interests_str, 500)}\n"
             f"Please generate a unique, high-quality replacement stop."
         )
 

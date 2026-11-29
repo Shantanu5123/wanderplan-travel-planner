@@ -6,7 +6,7 @@ class Settings:
     def __init__(self):
         self._load_env_file()
 
-        self.APP_ENV: str = os.getenv("APP_ENV", "development")
+        self.APP_ENV: str = os.getenv("APP_ENV", "production")
         self.PORT: int = int(os.getenv("PORT", "8000"))
         self.CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
         
