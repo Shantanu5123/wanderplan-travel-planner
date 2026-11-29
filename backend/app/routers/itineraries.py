@@ -49,6 +49,8 @@ def generate_itinerary_endpoint(trip_request: TripCreateRequest):
                 "end_date": str(trip_request.end_date),
                 "budget": trip_request.budget,
                 "travel_style": trip_request.travel_style,
+                "traveler_type": trip_request.traveler_type,
+                "group_size": trip_request.group_size,
                 "interests": trip_request.interests,
                 "itinerary": itinerary.dict()
             }

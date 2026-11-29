@@ -8,7 +8,8 @@ import {
   Loader2, 
   AlertCircle, 
   Sparkles,
-  Sliders
+  Sliders,
+  Users
 } from 'lucide-react';
 import { generateItinerary } from '../services/api';
 import ItineraryView from './ItineraryView';
@@ -41,6 +42,12 @@ const STYLE_OPTIONS = [
   { id: 'fast-paced', label: 'Fast-paced', description: 'Pack in every top highlight' },
 ];
 
+const TRAVELER_OPTIONS = [
+  { id: 'solo', label: 'Solo Traveler', description: '1 traveler • Agile & flexible', defaultSize: 1, icon: '🎒' },
+  { id: 'couple', label: 'Couple', description: '2 travelers • Romantic & curated', defaultSize: 2, icon: '💑' },
+  { id: 'group', label: 'Small Group', description: '3+ travelers • Shared logistics', defaultSize: 4, icon: '👥' },
+];
+
 export default function TripPlanningForm() {
   const { navigate } = useRouter();
   const { t } = useLanguage();
@@ -59,6 +66,8 @@ export default function TripPlanningForm() {
           budget: parsed.budget || 'moderate',
           interests: parsed.interests || ['Food & Dining', 'History & Culture'],
           travelStyle: parsed.travelStyle || 'balanced',
+          travelerType: parsed.travelerType || 'solo',
+          groupSize: parsed.groupSize || 1,
         };
       } catch (e) {
         console.warn('Error reading prefill_planner:', e);
@@ -71,6 +80,8 @@ export default function TripPlanningForm() {
       budget: 'moderate',
       interests: ['Food & Dining', 'History & Culture'],
       travelStyle: 'balanced',
+      travelerType: 'solo',
+      groupSize: 1,
     };
   });
 
@@ -197,6 +208,8 @@ export default function TripPlanningForm() {
         budget: formData.budget,
         interests: formData.interests,
         travel_style: formData.travelStyle,
+        traveler_type: formData.travelerType || 'solo',
+        group_size: Math.max(1, Math.min(25, Number(formData.groupSize) || 1)),
         dietary_notes: (showPreferences && userPrefs?.dietary_notes?.trim()) ? userPrefs.dietary_notes.trim() : undefined,
         mobility_notes: (showPreferences && userPrefs?.mobility_notes?.trim()) ? userPrefs.mobility_notes.trim() : undefined,
       };
@@ -405,6 +418,51 @@ export default function TripPlanningForm() {
                 />
                 {errors.endDate && <span className="field-error">{errors.endDate}</span>}
               </div>
+            </div>
+
+            {/* Traveler Type & Group Size */}
+            <div className="form-group">
+              <label>
+                <Users size={16} className="label-icon" /> Who's Traveling? (Group Size & Style)
+              </label>
+              <div className="radio-cards">
+                {TRAVELER_OPTIONS.map((opt) => (
+                  <div
+                    key={opt.id}
+                    className={`radio-card interactive-hover ${formData.travelerType === opt.id ? 'active' : ''}`}
+                    onClick={() =>
+                      !loading &&
+                      setFormData({
+                        ...formData,
+                        travelerType: opt.id,
+                        groupSize: opt.id === 'group' ? Math.max(3, Number(formData.groupSize) || 4) : opt.defaultSize,
+                      })
+                    }
+                  >
+                    <span className="radio-emoji">{opt.icon}</span>
+                    <div className="radio-title">{opt.label}</div>
+                    <div className="radio-desc">{opt.description}</div>
+                  </div>
+                ))}
+              </div>
+              {formData.travelerType === 'group' && (
+                <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <label htmlFor="groupSize" style={{ margin: 0, fontSize: '0.88rem', color: '#cbd5e1' }}>
+                    Group Size (travelers):
+                  </label>
+                  <input
+                    id="groupSize"
+                    type="number"
+                    min={3}
+                    max={25}
+                    className="input-text glow-focus"
+                    style={{ width: '95px', padding: '0.45rem 0.75rem' }}
+                    value={formData.groupSize}
+                    onChange={(e) => setFormData({ ...formData, groupSize: Math.max(1, Math.min(25, Number(e.target.value) || 3)) })}
+                    disabled={loading}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Budget Selection */}

@@ -173,7 +173,9 @@ class GroqItineraryService:
             '    "essentials": ["string", "string"],\n'
             '    "tech": ["string", "string"],\n'
             '    "documents": ["string", "string"]\n'
-            "  }\n"
+            '  },\n'
+            '  "accommodation_suggestions": ["string (recommended area & stay option matching budget and group size)"],\n'
+            '  "transportation_tips": ["string (airport transfer, local transit, and group/route logistics tip)"]\n'
             "}\n"
             "Crucial Rule for Coordinates: You MUST provide strictly accurate real-world floating-point latitude and longitude coordinates for each attraction/stop situated precisely in the specified destination city. Never output Tokyo or placeholder coordinates for another city (e.g. if the trip is in Paris, latitude must be ~48.85 and longitude ~2.35; if in New York, ~40.71 and ~-74.00; if in Kyoto, ~35.01 and ~135.76). Tailor the packing list directly to destination weather, local customs, and travel style.\n"
             "Do not include any markdown formatting, preamble, or notes outside the JSON."
@@ -192,6 +194,7 @@ class GroqItineraryService:
             f"- Destination: {safe_dest}",
             f"- Segment Dates: {chunk_start_date} to {chunk_end_date} ({chunk_days} days in this segment, out of {total_days} total trip days)",
             f"- Exact Days Required: {day_schedule_list}",
+            f"- Traveler Type & Group Size: {req.traveler_type} ({req.group_size} {'traveler' if req.group_size == 1 else 'travelers'})",
             f"- Budget Tier: {req.budget}",
             f"- Travel Pace & Style: {req.travel_style}",
             f"- Traveler Interests: {', '.join(safe_interests)}",
@@ -307,6 +310,13 @@ class GroqItineraryService:
                 })
 
         parsed["days"] = cleaned_days
+        # Ensure accommodation_suggestions and transportation_tips are clean string lists
+        for list_key in ("accommodation_suggestions", "transportation_tips"):
+            raw_list = parsed.get(list_key)
+            if isinstance(raw_list, list):
+                parsed[list_key] = [str(item).strip() for item in raw_list if item][:5]
+            else:
+                parsed[list_key] = []
         return parsed
 
     def generate_itinerary(self, req: TripCreateRequest) -> ItineraryData:
@@ -359,6 +369,8 @@ class GroqItineraryService:
             "estimated_total_cost": first.get("estimated_total_cost", f"${total_days * 120} - ${total_days * 200}"),
             "days": all_days,
             "packing_list": first.get("packing_list"),
+            "accommodation_suggestions": first.get("accommodation_suggestions", []),
+            "transportation_tips": first.get("transportation_tips", []),
         }
 
         return ItineraryData(**merged)

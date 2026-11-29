@@ -783,6 +783,125 @@ export default function PublicLandingPage() {
         </div>
       </section>
 
+      {/* Real-World Travel Scenarios (Solo, Couple, Small Group) */}
+      <section className="relative z-10 max-w-6xl mx-auto px-4 py-16">
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55 }}
+          className="text-center mb-12"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-300">
+            <Users size={13} /> Built for Every Traveler
+          </span>
+          <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white">
+            Personalized for Solo, Couple &amp; Group Trips
+          </h2>
+          <p className="mt-3 text-slate-300 max-w-2xl mx-auto text-sm sm:text-base">
+            From quick weekend getaways to coordinated multi-day group holidays, launch any scenario directly in the AI trip builder.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              badge: 'Scenario 1 • Solo Traveler',
+              title: 'Weekend Getaway',
+              desc: 'Short weekend trip with balanced pacing, nearby attractions, optimized walking routes, and affordable local dining spots.',
+              highlights: ['2–3 Day Balanced Route', 'Budget-Friendly Dining', 'Zero Research Overhead'],
+              accent: 'from-cyan-400/20 to-blue-500/20 border-cyan-400/30 text-cyan-300',
+              prefill: {
+                destination: 'Tokyo, Japan',
+                budget: 'budget',
+                travelStyle: 'balanced',
+                travelerType: 'solo',
+                groupSize: 1,
+                interests: ['Food & Dining', 'History & Culture', 'Local Hidden Gems'],
+              },
+            },
+            {
+              badge: 'Scenario 2 • Couple',
+              title: 'Personalized Vacation',
+              desc: 'Romantic getaway with relaxed pacing, scenic viewpoints, premium stays, curated restaurants, and instant day regeneration.',
+              highlights: ['Relaxed Scenic Pacing', 'Curated Stays & Dining', 'Regenerate Days & Track Costs'],
+              accent: 'from-purple-400/20 to-pink-500/20 border-purple-400/30 text-purple-300',
+              prefill: {
+                destination: 'Amalfi Coast, Italy',
+                budget: 'luxury',
+                travelStyle: 'relaxed',
+                travelerType: 'couple',
+                groupSize: 2,
+                interests: ['Beaches & Relaxation', 'Food & Dining', 'Photography'],
+              },
+            },
+            {
+              badge: 'Scenario 3 • Small Group',
+              title: 'Multi-Day Group Trip',
+              desc: 'Coordinate schedules, group size, shared budgets, and combined adventure + culture interests with centralized logistics.',
+              highlights: ['Custom Group Size (3–25)', 'Combined Group Preferences', 'Shareable Link & Logistics'],
+              accent: 'from-emerald-400/20 to-teal-500/20 border-emerald-400/30 text-emerald-300',
+              prefill: {
+                destination: 'Bali, Indonesia',
+                budget: 'moderate',
+                travelStyle: 'balanced',
+                travelerType: 'group',
+                groupSize: 4,
+                interests: ['Adventure & Sports', 'History & Culture', 'Beaches & Relaxation'],
+              },
+            },
+          ].map((scenario, idx) => (
+            <motion.div
+              key={scenario.title}
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45, delay: idx * 0.08 }}
+              className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-6 flex flex-col justify-between shadow-2xl hover:border-cyan-400/40 transition-colors"
+            >
+              <div>
+                <span className={`inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r ${scenario.accent} border px-3 py-1 text-xs font-bold mb-4`}>
+                  {scenario.badge}
+                </span>
+                <h3 className="text-xl font-extrabold text-white mb-2">{scenario.title}</h3>
+                <p className="text-sm text-slate-300 leading-relaxed mb-4">{scenario.desc}</p>
+                <ul className="space-y-2 mb-6">
+                  {scenario.highlights.map((h) => (
+                    <li key={h} className="flex items-center gap-2 text-xs text-slate-200 font-medium">
+                      <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const today = new Date();
+                  const start = new Date(today.getTime() + 7 * 86400000);
+                  const daysCount = scenario.prefill.travelerType === 'solo' ? 2 : 4;
+                  const end = new Date(start.getTime() + daysCount * 86400000);
+                  sessionStorage.setItem(
+                    'prefill_planner',
+                    JSON.stringify({
+                      ...scenario.prefill,
+                      startDate: start.toISOString().split('T')[0],
+                      endDate: end.toISOString().split('T')[0],
+                    })
+                  );
+                  if (!user) loginAsGuest();
+                  navigate('/plan');
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold py-2.5 px-4 text-xs transition cursor-pointer"
+              >
+                <span>Launch Scenario in Planner</span>
+                <ArrowRight size={14} />
+              </button>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
       {/* Popular Master Itineraries Showcase */}
       <section className="relative z-10 max-w-6xl mx-auto px-4 py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">

@@ -15,7 +15,10 @@ import {
   ChevronDown, 
   ChevronUp, 
   Download,
-  Loader2
+  Loader2,
+  Users,
+  Building2,
+  Train
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -223,6 +226,11 @@ export default function ItineraryView({ tripData, onModify, onSaved }) {
             <span><Calendar size={14} /> {tripData.start_date} → {tripData.end_date}</span>
             <span><DollarSign size={14} /> Budget: {tripData.budget}</span>
             <span><Compass size={14} /> Style: {tripData.travel_style}</span>
+            {tripData.traveler_type && (
+              <span style={{ textTransform: 'capitalize' }}>
+                <Users size={14} /> {tripData.traveler_type} ({tripData.group_size || 1} {(tripData.group_size || 1) === 1 ? 'traveler' : 'travelers'})
+              </span>
+            )}
             {currentItinerary.estimated_total_cost && (
               <span>Estimated Cost: {formatCost(currentItinerary.estimated_total_cost)}</span>
             )}
@@ -268,6 +276,36 @@ export default function ItineraryView({ tripData, onModify, onSaved }) {
           </div>
         )}
       </div>
+
+      {/* Accommodations & Transportation Logistics */}
+      {((currentItinerary.accommodation_suggestions?.length > 0) || (currentItinerary.transportation_tips?.length > 0)) && (
+        <div className="glass-card" style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+          {currentItinerary.accommodation_suggestions?.length > 0 && (
+            <div>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0 0 0.75rem 0', fontSize: '1rem', color: '#60a5fa' }}>
+                <Building2 size={17} /> Recommended Accommodations
+              </h4>
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                {currentItinerary.accommodation_suggestions.map((stay, idx) => (
+                  <li key={idx} style={{ marginBottom: '0.35rem' }}>{stay}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {currentItinerary.transportation_tips?.length > 0 && (
+            <div>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0 0 0.75rem 0', fontSize: '1rem', color: '#34d399' }}>
+                <Train size={17} /> Transportation & Logistics
+              </h4>
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                {currentItinerary.transportation_tips.map((tip, idx) => (
+                  <li key={idx} style={{ marginBottom: '0.35rem' }}>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Day by Day Cards */}
       <div className="days-stack">

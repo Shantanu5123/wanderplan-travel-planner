@@ -34,3 +34,5 @@ class ItineraryData(BaseModel):
     estimated_total_cost: Optional[str] = None
     days: List[DayPlan] = Field(default_factory=list)
     packing_list: Optional[PackingList] = Field(default_factory=PackingList, description="AI-generated packing checklist")
+    accommodation_suggestions: List[str] = Field(default_factory=list, description="Recommended stays or neighborhoods matching budget and group size")
+    transportation_tips: List[str] = Field(default_factory=list, description="Optimized local transit, airport transfer, and logistics tips")
