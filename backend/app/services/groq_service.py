@@ -1,4 +1,5 @@
 import json
+import re
 import logging
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
@@ -27,6 +28,41 @@ class GroqItineraryService:
             # Explicit 30s timeout configured to prevent thread starvation (Point 18: Timeouts)
             self._client = Groq(api_key=self.api_key, timeout=30.0, max_retries=2)
         return self._client
+
+    def _call_groq_json(self, system_prompt: str, user_content: str, max_tokens: int = 8192) -> Any:
+        """
+        Resilient Groq JSON caller: retries if json_validate_failed occurs, falling back
+        to standard text mode + regex JSON extraction so minor LLM syntax glitches don't 500.
+        """
+        last_err = None
+        for attempt in range(3):
+            try:
+                use_json_mode = (attempt < 2)
+                kwargs = {
+                    "model": self.model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_content},
+                    ],
+                    "temperature": 0.6 if attempt > 0 else 0.7,
+                    "max_tokens": max_tokens,
+                }
+                if use_json_mode:
+                    kwargs["response_format"] = {"type": "json_object"}
+
+                response = self.client.chat.completions.create(**kwargs)
+                raw = response.choices[0].message.content or ""
+                try:
+                    return json.loads(raw)
+                except json.JSONDecodeError:
+                    match = re.search(r'\{.*\}', raw, re.DOTALL)
+                    if match:
+                        return json.loads(match.group(0))
+                    raise
+            except Exception as e:
+                last_err = e
+                logger.warning(f"Groq JSON attempt {attempt + 1} failed: {e}")
+        raise last_err
 
     def _clean_days(self, raw_days: list, start_date, day_offset: int, destination: str) -> List[Dict[str, Any]]:
         cleaned_days = []
@@ -154,19 +190,7 @@ class GroqItineraryService:
 
         user_content = "Plan a trip segment with the following parameters:\n" + "\n".join(user_content_lines)
 
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_content},
-            ],
-            temperature=0.7,
-            max_tokens=8192,
-            response_format={"type": "json_object"},
-        )
-
-        raw_json_str = response.choices[0].message.content
-        parsed = json.loads(raw_json_str)
+        parsed = self._call_groq_json(system_prompt, user_content, max_tokens=8192)
 
         if isinstance(parsed, list):
             parsed = {

@@ -13,8 +13,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 # In-memory sliding window rate limiter (Point 16: Rate Limit Bypass & DoS)
 # Strict rate limiting on expensive AI endpoints (/api/v1/itineraries/generate, /api/v1/chat/message)
 RATE_LIMIT_WINDOW = 60.0
-AI_RATE_LIMIT_MAX = 25       # 25 AI generations / chat completions per minute per IP (supports multi-week chunked trips)
-GENERAL_RATE_LIMIT_MAX = 80  # 80 general reads per minute per IP
+AI_RATE_LIMIT_MAX = 40       # 40 AI generations / chat completions per minute per IP (supports 60-90 day chunked trips)
+GENERAL_RATE_LIMIT_MAX = 100 # 100 general reads per minute per IP
 _ip_request_history = defaultdict(list)
 _ip_ai_request_history = defaultdict(list)
 

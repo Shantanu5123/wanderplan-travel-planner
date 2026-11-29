@@ -207,8 +207,17 @@ export default function TripPlanningForm() {
 
       let finalItinerary;
 
-      if (totalDays <= 10) {
-        const result = await generateItinerary({
+      const generateChunkWithRetry = async (payload) => {
+        try {
+          return await generateItinerary(payload);
+        } catch (err) {
+          // One automatic retry for transient network/LLM hiccups
+          return await generateItinerary(payload);
+        }
+      };
+
+      if (totalDays <= 6) {
+        const result = await generateChunkWithRetry({
           ...basePayload,
           start_date: formData.startDate,
           end_date: formData.endDate,
@@ -217,8 +226,8 @@ export default function TripPlanningForm() {
         });
         finalItinerary = result?.data?.itinerary || result?.data || basePayload;
       } else {
-        // Chunked generation (10 days per segment) so 1-month or 2-month trips never timeout and always generate ALL days
-        const CHUNK_SIZE = 10;
+        // Chunked generation (5 days per segment) so 1-month or 2-month trips are fast, never timeout, and generate ALL days
+        const CHUNK_SIZE = 5;
         const chunks = [];
         for (let offset = 0; offset < totalDays; offset += CHUNK_SIZE) {
           const count = Math.min(CHUNK_SIZE, totalDays - offset);
@@ -246,7 +255,7 @@ export default function TripPlanningForm() {
 
           const responses = await Promise.all(
             batch.map((c) =>
-              generateItinerary({
+              generateChunkWithRetry({
                 ...basePayload,
                 start_date: c.start_date,
                 end_date: c.end_date,
