@@ -257,6 +257,7 @@ export default function TripDetailPage({ tripId }) {
       localStorage.setItem('wanderplan_local_trips', JSON.stringify(updated));
     } catch (e) {}
 
+    let finalSavedTrip = tripRecord;
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id);
     if (isUuid && !user.isGuest) {
       try {
@@ -274,15 +275,20 @@ export default function TripDetailPage({ tripId }) {
         ]).select();
 
         if (data?.[0]) {
-          sessionStorage.setItem('viewing_trip', JSON.stringify(data[0]));
+          finalSavedTrip = data[0];
         }
       } catch (e) {
         console.warn('Supabase insert warning:', e);
       }
     }
 
+    sessionStorage.setItem('viewing_trip', JSON.stringify(finalSavedTrip));
+    setTrip(finalSavedTrip);
     setSavedSuccess(true);
     setSaveLoading(false);
+    setTimeout(() => {
+      navigate(`/trip/${finalSavedTrip.id}`);
+    }, 600);
   };
 
   if (loading) {
@@ -486,13 +492,13 @@ export default function TripDetailPage({ tripId }) {
           (d.day_number || 1) === activeDayTab ? { ...d, activities: updatedActivities } : d
         );
 
-        const newEstCost = recalculateTotalCost(newDays) || itinerary.estimated_total_cost;
+        // Preserve overall trip cost estimate (which includes lodging/meals) rather than collapsing to activity fees alone
         const updatedTrip = {
           ...trip,
           itinerary_data: {
             ...itinerary,
             days: newDays,
-            estimated_total_cost: newEstCost,
+            estimated_total_cost: itinerary.estimated_total_cost || recalculateTotalCost(newDays),
           },
         };
 
@@ -553,9 +559,14 @@ export default function TripDetailPage({ tripId }) {
 
   const isExploreSample = Boolean(trip.fromExplore || (typeof trip.id === 'string' && trip.id.startsWith('curated_')));
   // Determine if viewing a shared trip owned by another user
-  const isOwner = Boolean(user && trip?.user_id && user.id === trip.user_id);
-  // Only consider it a shared read-only view if user is definitely NOT the owner and trip wasn't created by this guest/user
-  const isSharedTripView = Boolean(trip?.is_public && trip?.user_id && user && user.id !== trip.user_id && !isExploreSample);
+  const isLocalUserTrip = typeof trip?.id === 'string' && trip.id.startsWith('trip_');
+  const isGuestOwner = Boolean(user?.isGuest && (isLocalUserTrip || String(trip?.user_id || '').startsWith('guest-')));
+  const isOwner = Boolean(
+    isGuestOwner ||
+    (user && trip?.user_id && user.id === trip.user_id) ||
+    (!trip?.user_id && isLocalUserTrip)
+  );
+  const isSharedTripView = Boolean(trip?.is_public && !isOwner && !isExploreSample);
 
   return (
     <div style={{ width: '100%', minHeight: '100vh', padding: '2.5rem 1rem 6rem 1rem' }}>
@@ -574,7 +585,7 @@ export default function TripDetailPage({ tripId }) {
             <ArrowLeft size={16} color="#60a5fa" /> {isExploreSample ? 'Back to Explore' : 'Back to My Trips'}
           </button>
 
-          <span style={{ fontSize: '0.88rem', color: '#cbd5e1', fontWeight: 600 }}>
+          <span style={{ fontSize: '0.88rem', color: '#cbd5e1', fontWeight: 600, textTransform: 'capitalize' }}>
             {days.length} Days Planned • {trip.travel_style || 'Balanced'} Pace
           </span>
         </div>
@@ -598,10 +609,10 @@ export default function TripDetailPage({ tripId }) {
                   <Calendar size={14} color="#60a5fa" /> {trip.start_date} {trip.end_date ? `→ ${trip.end_date}` : ''}
                 </span>
               )}
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0', textTransform: 'capitalize' }}>
                 <Compass size={14} color="#6366f1" /> {trip.travel_style || 'Balanced'} Pace
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', padding: '0.4rem 0.9rem', borderRadius: '9999px', fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0', textTransform: 'capitalize' }}>
                 <Coins size={14} color="#f59e0b" /> {trip.budget || 'Moderate'} Budget
               </span>
               {itinerary.estimated_total_cost && (

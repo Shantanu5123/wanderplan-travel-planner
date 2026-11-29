@@ -8,11 +8,15 @@ import { useCurrency } from '../context/CurrencyContext';
 function MapRecenter({ center, zoom, bounds }) {
   const map = useMap();
   useEffect(() => {
-    if (bounds && bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15, animate: true, duration: 0.8 });
-    } else if (center) {
-      map.flyTo(center, zoom || 13, { animate: true, duration: 0.8 });
-    }
+    const t = setTimeout(() => {
+      map.invalidateSize();
+      if (bounds && bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15, animate: true, duration: 0.8 });
+      } else if (center) {
+        map.flyTo(center, zoom || 13, { animate: true, duration: 0.8 });
+      }
+    }, 120);
+    return () => clearTimeout(t);
   }, [center, zoom, bounds, map]);
   return null;
 }

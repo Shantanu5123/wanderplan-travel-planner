@@ -130,9 +130,9 @@ export default function PackingListDrawer({ packingList, tripId, destination }) 
             <div className="packing-progress-fill" style={{ width: `${progressPercent}%` }} />
           </div>
 
-          <button className="packing-toggle-btn" aria-label="Toggle Packing Drawer">
+          <span className="packing-toggle-btn" aria-label="Toggle Packing Drawer">
             {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          </button>
+          </span>
         </div>
       </div>
 
@@ -163,6 +163,9 @@ export default function PackingListDrawer({ packingList, tripId, destination }) 
                     return (
                       <label 
                         key={idx} 
+                        role="checkbox"
+                        aria-checked={isChecked}
+                        tabIndex={0}
                         className={`packing-item-row ${isChecked ? 'item-checked' : ''}`}
                         onClick={(e) => {
                           e.preventDefault();

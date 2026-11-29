@@ -409,7 +409,7 @@ class GroqItineraryService:
             '  "title": "string (name of the fresh alternative attraction/stop)",\n'
             '  "description": "string (practical, engaging overview)",\n'
             '  "location": "string (neighborhood or landmark name)",\n'
-            '  "cost_estimate": "string (e.g. Free, $15, $30)",\n'
+            '  "cost_estimate": "string (ALWAYS in USD, e.g. Free, $15, $25 — NEVER use €, £, ¥, or ₹)",\n'
             '  "travel_tips": "string (pro tip for visiting)",\n'
             '  "latitude": 35.6762,\n'
             '  "longitude": 139.6503\n'
