@@ -151,14 +151,22 @@ export default function Navbar() {
             ) : (
               <div className="auth-buttons">
                 <button
-                  onClick={() => openAuth('signin')}
+                  onClick={() => {
+                    sessionStorage.setItem('auth_initial_mode', 'signin');
+                    window.dispatchEvent(new CustomEvent('auth-mode-change', { detail: 'signin' }));
+                    navigate('/login');
+                  }}
                   className="btn-ghost"
                 >
                   <LogIn size={15} />
                   {t('signIn')}
                 </button>
                 <button
-                  onClick={() => openAuth('signup')}
+                  onClick={() => {
+                    sessionStorage.setItem('auth_initial_mode', 'signup');
+                    window.dispatchEvent(new CustomEvent('auth-mode-change', { detail: 'signup' }));
+                    navigate('/login');
+                  }}
                   className="btn-glow"
                 >
                   {t('createAccount')}

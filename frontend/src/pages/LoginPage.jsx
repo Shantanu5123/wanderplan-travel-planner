@@ -35,7 +35,25 @@ export default function LoginPage() {
   const { signIn, signUp, loginAsGuest } = useAuth();
   const { navigate } = useRouter();
 
-  const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
+  const [authMode, setAuthMode] = useState(() => {
+    const initial = sessionStorage.getItem('auth_initial_mode');
+    if (initial === 'signup' || initial === 'signin') {
+      sessionStorage.removeItem('auth_initial_mode');
+      return initial;
+    }
+    return 'signin';
+  }); // 'signin' | 'signup'
+
+  React.useEffect(() => {
+    const handleModeChange = (e) => {
+      if (e.detail === 'signin' || e.detail === 'signup') {
+        setAuthMode(e.detail);
+        sessionStorage.removeItem('auth_initial_mode');
+      }
+    };
+    window.addEventListener('auth-mode-change', handleModeChange);
+    return () => window.removeEventListener('auth-mode-change', handleModeChange);
+  }, []);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
