@@ -1,761 +1,645 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  motion, 
-  useScroll, 
-  useTransform, 
-  useSpring, 
-  AnimatePresence 
-} from 'framer-motion';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { useRouter } from '../services/router';
 import { useAuth } from '../context/AuthContext';
-import { useLanguage } from '../context/LanguageContext';
 import { CURATED_ITINERARIES } from './ExplorePage';
-import { 
-  Sparkles, 
-  MapPin, 
-  Calendar, 
-  ArrowRight, 
-  Compass, 
-  CheckCircle2, 
-  Clock, 
-  DollarSign, 
-  Heart, 
-  Globe2, 
-  ShieldCheck, 
-  Luggage, 
-  Bot, 
+import {
+  Sparkles,
+  MapPin,
+  Calendar,
+  ArrowRight,
+  Compass,
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  Users,
+  Globe2,
+  Bot,
   Navigation,
   Sun,
-  Flame,
-  Star,
-  ChevronDown,
-  Mail,
-  Lock,
-  User,
-  Eye,
-  EyeOff,
-  Loader2,
-  AlertCircle,
   CloudSun,
-  Layers,
-  ArrowUpRight,
-  Send,
-  Check,
-  Plane,
-  Compass as CompassIcon,
-  Coffee,
+  User,
+  ChevronDown,
+  Utensils,
   Camera,
-  Activity,
-  Umbrella,
-  CheckSquare,
-  Shield,
-  Zap,
-  Sliders
 } from 'lucide-react';
 
-export default function PublicLandingPage({ onQuickStart }) {
-  const { navigate } = useRouter();
-  const { user, signIn, signUp, loginAsGuest } = useAuth();
-  const { t } = useLanguage();
+const TIMELINE_DAYS = [
+  {
+    day: '01',
+    date: 'Day 1 • Arrival & Old Town',
+    destination: 'Kyoto, Japan — Higashiyama & Gion',
+    image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
+    weather: '21°C Sunny',
+    estCost: '$85 / day',
+    stops: [
+      { time: 'Morning', title: 'Fushimi Inari Vermilion Gates', tip: 'Arrive by 7:30 AM for quiet trails' },
+      { time: 'Afternoon', title: 'Kiyomizu-dera Wooden Terrace', tip: 'Panoramic cedar valley overlook' },
+      { time: 'Evening', title: 'Lantern Walk & Ramen in Gion', tip: 'Try handmade duck broth ramen' },
+    ],
+  },
+  {
+    day: '02',
+    date: 'Day 2 • Bamboo Groves & Zen Gardens',
+    destination: 'Arashiyama & Golden Pavilion',
+    image: 'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=900&q=80',
+    weather: '19°C Clear',
+    estCost: '$95 / day',
+    stops: [
+      { time: 'Morning', title: 'Arashiyama Bamboo Forest Walk', tip: 'Rent e-bikes near Saga-Arashiyama' },
+      { time: 'Afternoon', title: 'Kinkaku-ji Golden Pavilion', tip: 'Best reflections before 3:00 PM' },
+      { time: 'Evening', title: 'Matcha Tasting & Katsura Riverfront', tip: 'Sunset stroll across Togetsukyo Bridge' },
+    ],
+  },
+  {
+    day: '03',
+    date: 'Day 3 • Coastal Cliffs & Sunset',
+    destination: 'Amalfi Coast, Italy — Positano & Ravello',
+    image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=80',
+    weather: '24°C Coastal Breeze',
+    estCost: '$180 / day',
+    stops: [
+      { time: 'Morning', title: 'Path of the Gods Cliffside Hike', tip: 'Bring water and wear trail shoes' },
+      { time: 'Afternoon', title: 'Ravello Villa Cimbrone Gardens', tip: 'Terrace of Infinity ocean views' },
+      { time: 'Evening', title: 'Lemon Grove Aperitivo & Seafood', tip: 'Book cliffside seating at sunset' },
+    ],
+  },
+  {
+    day: '04',
+    date: 'Day 4 • Glaciers & Aurora Chase',
+    destination: 'Reykjavik & South Coast, Iceland',
+    image: 'https://images.unsplash.com/photo-1504829857797-ddff29c27927?auto=format&fit=crop&w=900&q=80',
+    weather: '6°C Crisp',
+    estCost: '$210 / day',
+    stops: [
+      { time: 'Morning', title: 'Skógafoss & Seljalandsfoss Waterfalls', tip: 'Pack a waterproof outer shell' },
+      { time: 'Afternoon', title: 'Reynisfjara Black Sand Beach', tip: 'Observe safe wave distances' },
+      { time: 'Evening', title: 'Geothermal Lagoon & Northern Lights', tip: 'Clear sky forecast alert active' },
+    ],
+  },
+];
 
-  // If already authenticated and visiting landing page, redirect straight to planner/dashboard
+export default function PublicLandingPage() {
+  const { navigate } = useRouter();
+  const { user, loginAsGuest } = useAuth();
+
+  // Redirect signed-in non-guest users straight to planner
   useEffect(() => {
     if (user && !user.isGuest) {
       navigate('/plan');
     }
   }, [user, navigate]);
 
-  // Overall page scroll progress
+  // Overall page scroll progress bar
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
     damping: 30,
-    restDelta: 0.001
+    restDelta: 0.001,
   });
 
-  // Parallax Hero transforms
+  // Hero subtle parallax
   const heroRef = useRef(null);
   const { scrollYProgress: heroProgress } = useScroll({
     target: heroRef,
-    offset: ['start start', 'end start']
+    offset: ['start start', 'end start'],
   });
+  const heroY = useTransform(heroProgress, [0, 1], ['0%', '20%']);
+  const heroOpacity = useTransform(heroProgress, [0, 0.85], [1, 0]);
 
-  const heroY = useTransform(heroProgress, [0, 1], ['0%', '35%']);
-  const heroOpacity = useTransform(heroProgress, [0, 0.75], [1, 0]);
-  const heroCard1Y = useTransform(heroProgress, [0, 1], ['0px', '-100px']);
-  const heroCard2Y = useTransform(heroProgress, [0, 1], ['0px', '70px']);
-  const heroCard3Y = useTransform(heroProgress, [0, 1], ['0px', '-60px']);
-  const scrollIndicatorOpacity = useTransform(heroProgress, [0, 0.25], [1, 0]);
+  // Glassmorphic Hero Trip Search Bar state (Destination, Dates, Budget, Travelers)
+  const [destination, setDestination] = useState('');
+  const [startDate, setStartDate] = useState('2026-12-10');
+  const [endDate, setEndDate] = useState('2026-12-14');
+  const [budget, setBudget] = useState('moderate');
+  const [travelers, setTravelers] = useState('2 Travelers');
 
-  // Destination quick input
-  const [destinationInput, setDestinationInput] = useState('');
-
-  const handleQuickStartSubmit = (e) => {
+  const handleHeroSearchSubmit = (e) => {
     e.preventDefault();
-    const dest = destinationInput.trim();
-    if (dest) {
-      sessionStorage.setItem('prefill_planner', JSON.stringify({
+    const dest = destination.trim();
+    sessionStorage.setItem(
+      'prefill_planner',
+      JSON.stringify({
         destination: dest,
-        budget: 'moderate',
+        startDate,
+        endDate,
+        budget,
         travelStyle: 'balanced',
-        interests: ['Food & Dining', 'History & Culture', 'Local Hidden Gems']
-      }));
+        travelers,
+        interests: ['Food & Dining', 'History & Culture', 'Local Hidden Gems'],
+      })
+    );
+    if (user) {
+      navigate('/plan');
+    } else {
+      navigate('/login');
     }
-    navigate('/login');
   };
 
-  const handleGuestLogin = () => {
-    loginAsGuest();
-    navigate('/plan');
+  const scrollToTimeline = () => {
+    const el = document.getElementById('itinerary-timeline');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <div className="scrolly-landing-root">
-      {/* 1. Top Fixed Scroll Progress Bar */}
+    <div className="relative min-h-screen bg-[#090d16] text-slate-100 overflow-x-clip selection:bg-cyan-500/30 selection:text-white">
+      {/* Top Fixed Scroll Progress Indicator */}
       <motion.div
-        className="fixed-scroll-progress-bar"
+        className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 origin-left z-[60]"
         style={{ scaleX }}
       />
 
-      {/* Fixed Sleek Glassmorphic Landing Navbar */}
-      <nav className="scrolly-fixed-nav">
-        <div className="scrolly-nav-inner">
-          <div className="scrolly-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="logo-badge">
-              <Compass className="logo-icon" size={20} />
+      {/* Ambient Cyan & Indigo Glowing Gradient Orbs behind Frosted Glass */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full bg-cyan-500/20 blur-[130px]" />
+        <div className="absolute top-[18%] -right-28 w-[560px] h-[560px] rounded-full bg-indigo-500/20 blur-[140px]" />
+        <div className="absolute top-[55%] left-[10%] w-[460px] h-[460px] rounded-full bg-cyan-400/12 blur-[140px]" />
+        <div className="absolute -bottom-32 right-[15%] w-[520px] h-[520px] rounded-full bg-indigo-600/20 blur-[150px]" />
+      </div>
+
+      {/* (1) Sticky Floating Pill-Shaped Glass Navigation Bar */}
+      <div className="sticky top-4 z-50 px-4 pt-3">
+        <nav className="mx-auto max-w-4xl rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-4 sm:px-6 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-2.5 text-white font-extrabold text-base sm:text-lg tracking-tight cursor-pointer bg-transparent border-0"
+          >
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+              <Compass size={17} className="text-white" />
             </div>
-            <span className="logo-text">WanderPlan<span className="logo-dot">.</span></span>
+            <span>
+              WanderPlan<span className="text-cyan-400">.</span>
+            </span>
+          </button>
+
+          <div className="hidden md:flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={scrollToTimeline}
+              className="px-3.5 py-1.5 rounded-full text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer bg-transparent border-0"
+            >
+              Timeline
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/explore')}
+              className="px-3.5 py-1.5 rounded-full text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer bg-transparent border-0"
+            >
+              Explore Library
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/plan')}
+              className="px-3.5 py-1.5 rounded-full text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer bg-transparent border-0"
+            >
+              AI Planner
+            </button>
           </div>
 
-          <div className="scrolly-nav-actions">
-            <button 
-              onClick={() => navigate('/login')} 
-              className="scrolly-nav-link"
-            >
-              <Globe2 size={15} />
-              <span>Explore Library</span>
-            </button>
-            <button 
-              onClick={() => navigate('/login')} 
-              className="scrolly-nav-link"
-            >
-              <Sparkles size={15} />
-              <span>AI Planner</span>
-            </button>
-            <button 
-              onClick={() => navigate('/login')} 
-              className="scrolly-nav-auth-btn"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-bold text-xs sm:text-sm px-4 py-2 shadow-lg shadow-cyan-500/20 transition cursor-pointer border-0"
             >
               <span>Sign In</span>
               <ArrowRight size={14} />
             </button>
           </div>
-        </div>
-      </nav>
+        </nav>
+      </div>
 
-      {/* 2. Section 1: Full-Screen Parallax Hero */}
-      <section ref={heroRef} className="hero-parallax-section">
-        <motion.div 
-          className="hero-parallax-bg-glow"
-          style={{
-            background: 'radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.22) 0%, rgba(99, 102, 241, 0.15) 35%, transparent 70%)'
-          }}
-        />
-
-        <motion.div 
-          className="hero-parallax-content"
-          style={{ y: heroY, opacity: heroOpacity }}
-        >
-          {/* Social proof badge */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+      {/* (2) Hero Section + Glassmorphic Trip Search Bar (Destination, Dates, Budget, Travelers) */}
+      <section ref={heroRef} className="relative z-10 max-w-6xl mx-auto px-4 pt-14 pb-20 sm:pt-20 sm:pb-28">
+        <motion.div style={{ y: heroY, opacity: heroOpacity }} className="text-center flex flex-col items-center">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="hero-pill-badge"
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-4 py-1.5 text-xs sm:text-sm font-semibold text-cyan-300 mb-6 shadow-lg"
           >
             <Sparkles size={14} className="text-cyan-400" />
             <span>Next-Generation AI Travel Architect</span>
-            <span className="pill-dot"></span>
-            <span className="text-slate-400 text-xs font-normal">v2.4 Live</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span className="text-slate-300 font-normal">v2.5 Live</span>
           </motion.div>
 
-          <motion.h1 
-            initial={{ opacity: 0, y: 24 }}
+          <motion.h1
+            initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="hero-main-title"
+            transition={{ duration: 0.6, delay: 0.08 }}
+            className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.08] max-w-4xl"
           >
-            Smarter Itineraries.<br />
-            <span className="scrolly-gradient-text">Zero Effort. Infinite Wonder.</span>
+            Smarter Itineraries.
+            <br />
+            <span className="bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">
+              Zero Effort. Infinite Wonder.
+            </span>
           </motion.h1>
 
-          <motion.p 
-            initial={{ opacity: 0, y: 24 }}
+          <motion.p
+            initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="hero-lead-text"
+            transition={{ duration: 0.6, delay: 0.16 }}
+            className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed"
           >
-            Craft day-by-day travel journeys in seconds with real GPS route maps, dynamic weather forecasts, automated packing checklists, and localized intelligence.
+            Craft day-by-day travel journeys in seconds with real GPS route maps, live Open-Meteo weather forecasts, smart packing checklists, and multi-month itinerary planning.
           </motion.p>
 
-          {/* Quick Start Destination Bar */}
-          <motion.form 
-            initial={{ opacity: 0, y: 24 }}
+          {/* Glassmorphic Trip Search Bar: Destination, Dates, Budget, Travelers */}
+          <motion.form
+            initial={{ opacity: 0, y: 26 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3 }}
-            className="hero-quick-form glass-card"
-            onSubmit={handleQuickStartSubmit}
+            transition={{ duration: 0.65, delay: 0.24 }}
+            onSubmit={handleHeroSearchSubmit}
+            className="mt-10 w-full max-w-5xl rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-3 sm:p-4 shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
           >
-            <div className="hero-input-wrap">
-              <MapPin className="text-cyan-400 shrink-0" size={20} />
-              <input
-                type="text"
-                placeholder="Where is your next escape? (e.g. Kyoto, Amalfi, Reykjavik...)"
-                value={destinationInput}
-                onChange={(e) => setDestinationInput(e.target.value)}
-                className="hero-text-input"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              {/* Destination */}
+              <div className="md:col-span-4 flex items-center gap-3 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
+                <MapPin size={18} className="text-cyan-400 shrink-0" />
+                <div className="w-full min-w-0">
+                  <label htmlFor="hero-dest" className="block text-[11px] uppercase tracking-wider font-bold text-slate-400">
+                    Destination
+                  </label>
+                  <input
+                    id="hero-dest"
+                    type="text"
+                    placeholder="Kyoto, Amalfi, Paris..."
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="md:col-span-3 flex items-center gap-2.5 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
+                <Calendar size={18} className="text-indigo-400 shrink-0" />
+                <div className="w-full min-w-0">
+                  <span className="block text-[11px] uppercase tracking-wider font-bold text-slate-400">
+                    Dates
+                  </span>
+                  <div className="flex items-center gap-1 text-xs text-white font-semibold">
+                    <input
+                      aria-label="Start date"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="bg-transparent text-white text-xs font-semibold focus:outline-none w-full"
+                    />
+                    <span className="text-slate-500">→</span>
+                    <input
+                      aria-label="End date"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="bg-transparent text-white text-xs font-semibold focus:outline-none w-full"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Budget */}
+              <div className="md:col-span-2 flex items-center gap-2.5 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
+                <DollarSign size={18} className="text-emerald-400 shrink-0" />
+                <div className="w-full min-w-0">
+                  <label htmlFor="hero-budget" className="block text-[11px] uppercase tracking-wider font-bold text-slate-400">
+                    Budget
+                  </label>
+                  <select
+                    id="hero-budget"
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer [&>option]:bg-slate-900"
+                  >
+                    <option value="budget">Budget</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="luxury">Luxury</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Travelers */}
+              <div className="md:col-span-2 flex items-center gap-2.5 rounded-2xl bg-slate-950/50 border border-white/10 px-3.5 py-2.5 text-left">
+                <Users size={18} className="text-sky-400 shrink-0" />
+                <div className="w-full min-w-0">
+                  <label htmlFor="hero-travelers" className="block text-[11px] uppercase tracking-wider font-bold text-slate-400">
+                    Travelers
+                  </label>
+                  <select
+                    id="hero-travelers"
+                    value={travelers}
+                    onChange={(e) => setTravelers(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer [&>option]:bg-slate-900"
+                  >
+                    <option value="1 Solo">1 Solo</option>
+                    <option value="2 Travelers">2 Travelers</option>
+                    <option value="3-4 Family">3–4 Family</option>
+                    <option value="5+ Group">5+ Group</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Submit CTA */}
+              <div className="md:col-span-1 flex">
+                <button
+                  type="submit"
+                  className="w-full h-full min-h-[50px] rounded-2xl bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-extrabold text-sm px-4 py-3 flex items-center justify-center gap-1.5 shadow-lg shadow-cyan-500/25 transition cursor-pointer border-0"
+                  title="Start Planning"
+                >
+                  <span className="md:hidden">Start Planning</span>
+                  <ArrowRight size={18} />
+                </button>
+              </div>
             </div>
-            <button type="submit" className="hero-action-btn">
-              <span>Start Planning</span>
-              <ArrowRight size={16} />
-            </button>
           </motion.form>
 
-          {/* Quick highlight metrics */}
-          <motion.div 
+          {/* Hero Trust Metrics */}
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="hero-metrics-row"
+            transition={{ duration: 0.7, delay: 0.35 }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-7 text-xs sm:text-sm text-slate-300"
           >
-            <div className="metric-chip">
+            <div className="flex items-center gap-1.5">
               <CheckCircle2 size={15} className="text-emerald-400" />
               <span>100% Free Forever</span>
             </div>
-            <div className="metric-chip">
-              <Navigation size={15} className="text-blue-400" />
+            <div className="flex items-center gap-1.5">
+              <Navigation size={15} className="text-cyan-400" />
               <span>Interactive Leaflet GPS</span>
             </div>
-            <div className="metric-chip">
+            <div className="flex items-center gap-1.5">
               <Sun size={15} className="text-amber-400" />
               <span>Live Open-Meteo Data</span>
             </div>
-            <div className="metric-chip">
-              <Bot size={15} className="text-purple-400" />
-              <span>WanderBot Companion</span>
+            <div className="flex items-center gap-1.5">
+              <Bot size={15} className="text-indigo-400" />
+              <span>WanderBot AI Concierge</span>
             </div>
           </motion.div>
-        </motion.div>
 
-        {/* Floating Parallax Destination Cards with 3D depth */}
-        <motion.div 
-          className="hero-float-card hero-float-card-1 glass-card"
-          style={{ y: heroCard1Y }}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-        >
-          <img 
-            src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=360&q=80" 
-            alt="Kyoto, Japan" 
-            className="float-card-img" 
-          />
-          <div className="float-card-info">
-            <span className="float-card-tag">Trending Destination</span>
-            <h4 className="float-card-title">Kyoto, Japan</h4>
-            <div className="float-card-sub">
-              <span>⛩️ 4 Days</span>
-              <span className="dot-sep">•</span>
-              <span className="text-emerald-400 font-semibold">$850 est.</span>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          className="hero-float-card hero-float-card-2 glass-card"
-          style={{ y: heroCard2Y }}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.45 }}
-        >
-          <img 
-            src="https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=360&q=80" 
-            alt="Santorini, Greece" 
-            className="float-card-img" 
-          />
-          <div className="float-card-info">
-            <span className="float-card-tag">Island Sunset</span>
-            <h4 className="float-card-title">Santorini, Greece</h4>
-            <div className="float-card-sub">
-              <span>🇬🇷 5 Days</span>
-              <span className="dot-sep">•</span>
-              <span className="text-cyan-400 font-semibold">Scenic Views</span>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          className="hero-float-card hero-float-card-3 glass-card"
-          style={{ y: heroCard3Y }}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-        >
-          <img 
-            src="https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=360&q=80" 
-            alt="Swiss Alps" 
-            className="float-card-img" 
-          />
-          <div className="float-card-info">
-            <span className="float-card-tag">Alpine Escape</span>
-            <h4 className="float-card-title">Swiss Alps, Zermatt</h4>
-            <div className="float-card-sub">
-              <span>🏔️ 3 Days</span>
-              <span className="dot-sep">•</span>
-              <span className="text-amber-400 font-semibold">Matterhorn</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Scroll To Explore Indicator */}
-        <motion.div 
-          className="scroll-indicator-wrap"
-          style={{ opacity: scrollIndicatorOpacity }}
-          onClick={() => {
-            const el = document.getElementById('feature-scroll-track');
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          }}
-        >
-          <span className="scroll-indicator-text">Scroll to explore 3D journey</span>
-          <motion.div 
-            animate={{ y: [0, 8, 0] }}
-            transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
-            className="scroll-indicator-icon"
+          <button
+            type="button"
+            onClick={scrollToTimeline}
+            className="mt-12 inline-flex flex-col items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-cyan-300 transition cursor-pointer bg-transparent border-0"
           >
-            <ChevronDown size={18} />
-          </motion.div>
+            <span>Scroll to explore day-by-day timeline</span>
+            <ChevronDown size={18} className="animate-bounce text-cyan-400" />
+          </button>
         </motion.div>
       </section>
 
-      {/* 3. Section 2: 3D Scrollytelling Feature Walkthrough */}
-      <section id="feature-scroll-track" className="scrolly-3d-section">
-        <div className="section-title-wrap text-center">
-          <span className="section-pill">Interactive 3D Stage</span>
-          <h2 className="section-headline">Everything You Need To Wander Smarter</h2>
-          <p className="section-subtitle">
-            Explore the four pillars powering WanderPlan's next-generation travel engine.
+      {/* (3) Vertical Day-by-Day Itinerary Timeline with Scroll-Triggered Reveal (whileInView) */}
+      <section id="itinerary-timeline" className="relative z-10 max-w-5xl mx-auto px-4 py-16 sm:py-24">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-300">
+            <Clock size={13} /> Live Scroll Reveal
+          </span>
+          <h2 className="mt-4 text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Vertical Day-by-Day Itinerary Timeline
+          </h2>
+          <p className="mt-3 text-slate-300 max-w-2xl mx-auto text-sm sm:text-base">
+            Every generated day unfolds in a structured morning-to-evening cadence with real coordinates, weather forecasts, and local insider tips.
           </p>
+        </motion.div>
+
+        <div className="relative pl-6 sm:pl-12">
+          {/* Glowing Vertical Timeline Spine */}
+          <div className="absolute left-3 sm:left-6 top-2 bottom-4 w-[2px] bg-gradient-to-b from-cyan-400 via-indigo-500 to-purple-500/20" />
+
+          <div className="space-y-10">
+            {TIMELINE_DAYS.map((item, idx) => (
+              <motion.div
+                key={item.day}
+                initial={{ opacity: 0, y: 48 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.65, ease: 'easeOut', delay: idx * 0.05 }}
+                className="relative"
+              >
+                {/* Timeline Day Node */}
+                <div className="absolute -left-[25px] sm:-left-[37px] top-6 w-8 h-8 rounded-full bg-[#090d16] border-2 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.6)] flex items-center justify-center text-[11px] font-extrabold text-cyan-300">
+                  {item.day}
+                </div>
+
+                {/* Frosted Glass Destination Card */}
+                <div className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.45)] hover:border-cyan-400/40 transition-colors">
+                  <div className="grid grid-cols-1 md:grid-cols-12">
+                    {/* Destination Photo */}
+                    <div className="md:col-span-5 relative min-h-[220px]">
+                      <img
+                        src={item.image}
+                        alt={item.destination}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#090d16]/90 via-[#090d16]/25 to-transparent" />
+                      <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 px-3 py-1 text-xs font-semibold text-white">
+                          <CloudSun size={13} className="text-amber-300" />
+                          {item.weather}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-400/30 px-3 py-1 text-xs font-bold text-emerald-300">
+                          {item.estCost}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Timeline Day Stops */}
+                    <div className="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                            {item.date}
+                          </span>
+                          <span className="text-xs text-slate-400 flex items-center gap-1">
+                            <Camera size={12} /> 3 Curated Stops
+                          </span>
+                        </div>
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-white mb-4">
+                          {item.destination}
+                        </h3>
+
+                        <div className="space-y-3">
+                          {item.stops.map((stop, sIdx) => (
+                            <div
+                              key={sIdx}
+                              className="flex items-start gap-3 rounded-2xl bg-slate-950/45 border border-white/10 p-3"
+                            >
+                              <span className="shrink-0 rounded-lg bg-indigo-500/20 border border-indigo-400/30 px-2 py-0.5 text-[11px] font-bold text-indigo-300">
+                                {stop.time}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-white leading-snug">{stop.title}</p>
+                                <p className="text-xs text-slate-400 mt-0.5">{stop.tip}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+                        <span className="text-xs text-slate-400 flex items-center gap-1.5">
+                          <Utensils size={13} className="text-cyan-400" />
+                          Includes local dining & transit tips
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sessionStorage.setItem(
+                              'prefill_planner',
+                              JSON.stringify({
+                                destination: item.destination.split('—')[0].trim(),
+                                budget: 'moderate',
+                                travelStyle: 'balanced',
+                                interests: ['Food & Dining', 'History & Culture', 'Photography'],
+                              })
+                            );
+                            navigate(user ? '/plan' : '/login');
+                          }}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white transition cursor-pointer bg-transparent border-0"
+                        >
+                          <span>Customize Plan</span>
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
         </div>
-
-        {/* FEATURE 1: AI ITINERARY BUILDER (3D CARD) */}
-        <motion.div 
-          className="feature-3d-row"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7 }}
-        >
-          <div className="feature-3d-text">
-            <div className="step-tag-pill blue">
-              <Sparkles size={14} /> Step 01 / Generation
-            </div>
-            <h3 className="feature-3d-title">AI Daily Itinerary Architect</h3>
-            <span className="feature-3d-highlight text-cyan-400">Powered by LLaMA 3.3 70B</span>
-            <p className="feature-3d-desc">
-              Generate perfectly balanced morning, afternoon, and evening schedules with optimal routing, real ticket cost estimates, local cuisine recommendations, and walking times.
-            </p>
-            <div className="feature-badges-list">
-              <span className="f-badge">✨ Pace Optimization</span>
-              <span className="f-badge">🥗 Dietary Customization</span>
-              <span className="f-badge">♿ Mobility Support</span>
-            </div>
-            <button onClick={() => navigate('/login')} className="feature-action-btn blue-btn">
-              <span>Launch Itinerary Architect</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="feature-3d-visual">
-            <div className="card-3d-glass card-tilt-right">
-              <div className="visual-window-header">
-                <span className="dot red"></span>
-                <span className="dot yellow"></span>
-                <span className="dot green"></span>
-                <span className="visual-title">Kyoto, Japan • Day 1 Itinerary</span>
-              </div>
-              <div className="mockup-cards-stack">
-                <div className="mockup-activity-card">
-                  <div className="slot-badge morning">Morning</div>
-                  <div className="card-info">
-                    <div className="font-semibold text-white text-sm">Fushimi Inari Torii Gate Hike</div>
-                    <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-                      <span>📍 Fushimi Ward</span> • <span className="text-emerald-400">Free admission</span>
-                    </div>
-                  </div>
-                  <ArrowUpRight size={14} className="text-slate-500 ml-auto" />
-                </div>
-                <div className="mockup-activity-card">
-                  <div className="slot-badge afternoon">Afternoon</div>
-                  <div className="card-info">
-                    <div className="font-semibold text-white text-sm">Tofuku-ji Zen Rock Gardens</div>
-                    <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-                      <span>📍 Higashiyama</span> • <span className="text-cyan-400">¥500 ($3.50)</span>
-                    </div>
-                  </div>
-                  <ArrowUpRight size={14} className="text-slate-500 ml-auto" />
-                </div>
-                <div className="mockup-activity-card">
-                  <div className="slot-badge evening">Evening</div>
-                  <div className="card-info">
-                    <div className="font-semibold text-white text-sm">Gion Lantern Walk & Kaiseki</div>
-                    <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-                      <span>📍 Gion District</span> • <span className="text-amber-400">Local Cuisine</span>
-                    </div>
-                  </div>
-                  <ArrowUpRight size={14} className="text-slate-500 ml-auto" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* FEATURE 2: INTERACTIVE LEAFLET GPS MAP (3D CARD) */}
-        <motion.div 
-          className="feature-3d-row reverse"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7 }}
-        >
-          <div className="feature-3d-text">
-            <div className="step-tag-pill green">
-              <Navigation size={14} /> Step 02 / Navigation
-            </div>
-            <h3 className="feature-3d-title">Interactive Leaflet GPS Routes</h3>
-            <span className="feature-3d-highlight text-emerald-400">OpenStreetMap & Live Polylines</span>
-            <p className="feature-3d-desc">
-              Experience responsive split-screen mapping with numbered stop markers, dashed travel routes, and interactive hover-fly zooms that take you directly to your destinations.
-            </p>
-            <div className="feature-badges-list">
-              <span className="f-badge">🗺️ Real-world Coordinates</span>
-              <span className="f-badge">📍 1-Click "Open in Maps"</span>
-              <span className="f-badge">🧭 Sequence Routes</span>
-            </div>
-            <button onClick={() => navigate('/login')} className="feature-action-btn green-btn">
-              <span>Preview Map View</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="feature-3d-visual">
-            <div className="card-3d-glass card-tilt-left">
-              <div className="visual-window-header">
-                <span className="dot red"></span>
-                <span className="dot yellow"></span>
-                <span className="dot green"></span>
-                <span className="visual-title">Live GPS Waypoints Route</span>
-              </div>
-              <div className="mockup-map-viewport">
-                <div className="map-grid-overlay"></div>
-                <svg className="map-route-svg" viewBox="0 0 400 240">
-                  <motion.path
-                    d="M 60 180 Q 180 80 340 120"
-                    fill="none"
-                    stroke="#34d399"
-                    strokeWidth="3.5"
-                    strokeDasharray="6 6"
-                    initial={{ pathLength: 0 }}
-                    whileInView={{ pathLength: 1 }}
-                    transition={{ duration: 1.4, ease: 'easeInOut' }}
-                  />
-                </svg>
-                <div className="map-pin pin-1">
-                  <span className="pin-number">1</span>
-                  <div className="pin-popup">Fushimi Inari</div>
-                </div>
-                <div className="map-pin pin-2">
-                  <span className="pin-number">2</span>
-                  <div className="pin-popup">Tofuku-ji</div>
-                </div>
-                <div className="map-pin pin-3">
-                  <span className="pin-number">3</span>
-                  <div className="pin-popup">Gion Kaiseki</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* FEATURE 3: LIVE WEATHER & PACKING LIST (3D CARD) */}
-        <motion.div 
-          className="feature-3d-row"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7 }}
-        >
-          <div className="feature-3d-text">
-            <div className="step-tag-pill amber">
-              <Sun size={14} /> Step 03 / Intelligence
-            </div>
-            <h3 className="feature-3d-title">Live Weather & Smart Packing</h3>
-            <span className="feature-3d-highlight text-amber-400">Open-Meteo & Multi-Currency</span>
-            <p className="feature-3d-desc">
-              Accurate 4-day weather forecasts tied to your travel window, dynamic multi-currency converter (USD, INR, EUR, JPY, GBP), and automated interactive packing checklists.
-            </p>
-            <div className="feature-badges-list">
-              <span className="f-badge">☀️ 4-Day Forecasts</span>
-              <span className="f-badge">🧳 Categorized Gear</span>
-              <span className="f-badge">💱 8 Currency Conversions</span>
-            </div>
-            <button onClick={() => navigate('/login')} className="feature-action-btn amber-btn">
-              <span>Start Prepared Trip</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="feature-3d-visual">
-            <div className="card-3d-glass card-tilt-right">
-              <div className="visual-window-header">
-                <span className="dot red"></span>
-                <span className="dot yellow"></span>
-                <span className="dot green"></span>
-                <span className="visual-title">Open-Meteo Forecast & Checklist</span>
-              </div>
-              <div className="p-4 flex flex-col gap-3">
-                <div className="mockup-weather-bar">
-                  <div className="weather-day-box">
-                    <span className="day-name">Thu</span>
-                    <Sun size={18} className="text-amber-400 my-1" />
-                    <span className="temp-range">22° / 14°</span>
-                  </div>
-                  <div className="weather-day-box active">
-                    <span className="day-name">Fri</span>
-                    <CloudSun size={18} className="text-cyan-400 my-1" />
-                    <span className="temp-range">24° / 15°</span>
-                  </div>
-                  <div className="weather-day-box">
-                    <span className="day-name">Sat</span>
-                    <Sun size={18} className="text-amber-400 my-1" />
-                    <span className="temp-range">21° / 13°</span>
-                  </div>
-                  <div className="weather-day-box">
-                    <span className="day-name">Sun</span>
-                    <CloudSun size={18} className="text-cyan-400 my-1" />
-                    <span className="temp-range">19° / 12°</span>
-                  </div>
-                </div>
-
-                <div className="mockup-packing-box">
-                  <div className="text-xs font-semibold text-slate-300 mb-2 flex items-center justify-between" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem' }}>
-                    <span>AI Packing Essentials</span>
-                    <span className="text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded text-[10px] font-bold">2/3 Packed</span>
-                  </div>
-                  <div className="packing-items-grid">
-                    <div className="packing-item checked">
-                      <CheckCircle2 size={14} className="text-emerald-400" />
-                      <span>Comfortable walking sneakers</span>
-                    </div>
-                    <div className="packing-item checked">
-                      <CheckCircle2 size={14} className="text-emerald-400" />
-                      <span>Type-A adapter & power bank</span>
-                    </div>
-                    <div className="packing-item">
-                      <div className="w-3.5 h-3.5 rounded-full border border-slate-600"></div>
-                      <span>Lightweight rain jacket</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* FEATURE 4: ASK WANDERBOT COMPANION (3D CARD) */}
-        <motion.div 
-          className="feature-3d-row reverse"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7 }}
-        >
-          <div className="feature-3d-text">
-            <div className="step-tag-pill purple">
-              <Bot size={14} /> Step 04 / Collaboration
-            </div>
-            <h3 className="feature-3d-title">Ask WanderBot & Social Sharing</h3>
-            <span className="feature-3d-highlight text-purple-400">Your 24/7 AI Travel Assistant</span>
-            <p className="feature-3d-desc">
-              Get immediate answers for local tipping customs, metro transit directions, and hidden neighborhood gems. Share read-only trip URLs or fork itineraries into your own dashboard in one click.
-            </p>
-            <div className="feature-badges-list">
-              <span className="f-badge">💬 24/7 Conversational Help</span>
-              <span className="f-badge">🔗 Read-only Public Links</span>
-              <span className="f-badge">📑 Duplicate & Fork Trips</span>
-            </div>
-            <button onClick={() => navigate('/login')} className="feature-action-btn purple-btn">
-              <span>Explore Master Trips</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="feature-3d-visual">
-            <div className="card-3d-glass card-tilt-left">
-              <div className="visual-window-header">
-                <span className="dot red"></span>
-                <span className="dot yellow"></span>
-                <span className="dot green"></span>
-                <span className="visual-title">WanderBot Live Assistant</span>
-              </div>
-              <div className="p-4 flex flex-col gap-3">
-                <div className="mockup-chat-feed">
-                  <div className="chat-bubble user">
-                    <p className="text-xs">How do I reach Arashiyama bamboo grove early?</p>
-                  </div>
-                  <div className="chat-bubble bot">
-                    <div className="bot-avatar-mini">
-                      <Bot size={12} />
-                    </div>
-                    <p className="text-xs leading-relaxed text-slate-200">
-                      Take the JR San-in line from Kyoto Station to Saga-Arashiyama (15 mins). Arrive before 8:00 AM for tranquil photography without tour crowds!
-                    </p>
-                  </div>
-                </div>
-                <div className="mockup-chat-input-bar">
-                  <input 
-                    type="text" 
-                    disabled 
-                    placeholder="Ask about trains, local etiquette, or hidden food..." 
-                    className="chat-mock-input" 
-                  />
-                  <button className="chat-mock-send">
-                    <Send size={13} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
       </section>
 
-      {/* 4. Section 3: Curated Master Itineraries Preview */}
-      <section id="explore-preview-section" className="landing-explore-preview-section">
-        <div className="explore-header-row">
+      {/* Popular Master Itineraries Showcase */}
+      <section className="relative z-10 max-w-6xl mx-auto px-4 py-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <span className="section-pill">Handcrafted Journeys</span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Popular Master Itineraries</h2>
-            <p className="text-slate-400 text-sm mt-1.5">
-              Preview real-world, hand-curated itineraries designed by local explorers and AI.
-            </p>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-indigo-300">
+              <Globe2 size={13} /> Handcrafted Journeys
+            </span>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white">
+              Popular Master Itineraries
+            </h2>
           </div>
-          <button onClick={() => navigate('/login')} className="view-all-dest-btn">
+          <button
+            type="button"
+            onClick={() => navigate('/explore')}
+            className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 hover:bg-white/15 px-5 py-2.5 text-sm font-bold text-white transition cursor-pointer"
+          >
             <span>View All Destinations</span>
             <ArrowRight size={15} />
           </button>
         </div>
 
-        <div className="landing-trips-grid">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {CURATED_ITINERARIES.slice(0, 3).map((trip) => (
-            <motion.div 
+            <motion.div
               key={trip.id}
-              whileHover={{ y: -6, scale: 1.015 }}
-              transition={{ duration: 0.25 }}
-              className="landing-trip-card glass-card"
+              initial={{ opacity: 0, y: 32 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              whileHover={{ y: -6 }}
+              transition={{ duration: 0.45 }}
               onClick={() => {
-                sessionStorage.setItem('prefill_planner', JSON.stringify({
-                  destination: trip.destination,
-                  budget: trip.budget || 'moderate',
-                  travelStyle: trip.travel_style || 'balanced',
-                  interests: trip.interests || ['Food & Dining', 'Culture']
-                }));
-                navigate('/login');
+                sessionStorage.setItem(
+                  'prefill_planner',
+                  JSON.stringify({
+                    destination: trip.destination,
+                    budget: trip.budget || 'moderate',
+                    travelStyle: trip.travel_style || 'balanced',
+                    interests: trip.interests || ['Food & Dining', 'History & Culture'],
+                  })
+                );
+                navigate(user ? '/plan' : '/login');
               }}
-              style={{ cursor: 'pointer' }}
+              className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 overflow-hidden shadow-2xl cursor-pointer flex flex-col justify-between hover:border-cyan-400/40 transition-colors"
             >
-              <div className="landing-trip-img-wrap">
-                <img src={trip.cover_image} alt={trip.destination} className="landing-trip-img" />
-                <div className="landing-trip-img-gradient" />
-                <span className="landing-badge-cat">{trip.category}</span>
-                <span className="landing-badge-duration"><Clock size={12} /> {trip.duration}</span>
-              </div>
-              <div className="landing-trip-content">
-                <div className="landing-dest-tag">
-                  <MapPin size={13} className="text-cyan-400 shrink-0" />
-                  <span>{trip.destination}</span>
-                </div>
-                <h4 className="landing-trip-title">{trip.title}</h4>
-                <p className="landing-trip-summary">{trip.summary}</p>
-                <div className="landing-trip-footer">
-                  <div className="landing-trip-cost-col">
-                    <span className="cost-label">Est. Total</span>
-                    <span className="landing-trip-cost">{trip.estimated_total_cost}</span>
-                  </div>
-                  <span className="landing-trip-preview-link">
-                    <span>Unlock Plan</span> <ArrowRight size={14} />
+              <div>
+                <div className="relative h-48">
+                  <img src={trip.cover_image} alt={trip.destination} className="w-full h-full object-cover" loading="lazy" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#090d16] via-transparent to-transparent" />
+                  <span className="absolute top-3 left-3 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-bold text-cyan-300">
+                    {trip.category}
+                  </span>
+                  <span className="absolute top-3 right-3 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-semibold text-white inline-flex items-center gap-1">
+                    <Clock size={12} /> {trip.duration}
                   </span>
                 </div>
+                <div className="p-5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-cyan-300 mb-1">
+                    <MapPin size={13} />
+                    <span>{trip.destination}</span>
+                  </div>
+                  <h4 className="text-lg font-extrabold text-white">{trip.title}</h4>
+                  <p className="mt-2 text-xs text-slate-300 line-clamp-3 leading-relaxed">{trip.summary}</p>
+                </div>
+              </div>
+
+              <div className="px-5 py-4 border-t border-white/10 flex items-center justify-between">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Est. Total</span>
+                  <span className="text-sm font-extrabold text-emerald-300">{trip.estimated_total_cost}</span>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-cyan-300">
+                  Unlock Plan <ArrowRight size={13} />
+                </span>
               </div>
             </motion.div>
           ))}
         </div>
       </section>
 
-      {/* 5. Section 4: Final Reveal — High-Impact "Start Exploring" CTA Banner */}
-      <section id="explore-cta-section" className="scrolly-auth-section">
-        <motion.div 
-          className="auth-reveal-card glass-card explore-callout-card"
-          initial={{ opacity: 0, scale: 0.95, y: 30 }}
-          whileInView={{ opacity: 1, scale: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
+      {/* Final CTA Section */}
+      <section className="relative z-10 max-w-4xl mx-auto px-4 py-16 pb-24">
+        <motion.div
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6 }}
+          className="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-8 sm:p-12 text-center shadow-[0_24px_70px_rgba(0,0,0,0.5)]"
         >
-          <div className="auth-card-header text-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-            <div className="pulse-badge">
-              <Compass size={28} className="text-cyan-400" />
-            </div>
-            <span className="section-pill">Ready For Your Next Journey?</span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1 mb-2">
-              Start Designing Your Custom Itinerary Now
-            </h2>
-            <p className="text-slate-300 text-base max-w-lg mx-auto leading-relaxed">
-              Join thousands of globetrotters who turn spontaneous trip ideas into day-by-day routes, budgets, packing lists, and GPS waypoints.
-            </p>
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center mx-auto mb-5">
+            <Compass size={28} className="text-cyan-400" />
           </div>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+            Start Designing Your Custom Itinerary Now
+          </h2>
+          <p className="mt-3 text-slate-300 max-w-xl mx-auto text-sm sm:text-base">
+            Turn spontaneous trip ideas into day-by-day routes, budgets, weather forecasts, and GPS waypoints — from weekend getaways to 2-month expeditions.
+          </p>
 
-          {/* Quick Action Matrix */}
-          <div className="cta-action-matrix">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
-              onClick={() => navigate('/login')}
-              className="cta-primary-button"
+              type="button"
+              onClick={() => {
+                if (!user) loginAsGuest();
+                navigate('/plan');
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-extrabold px-6 py-3 text-sm shadow-lg shadow-cyan-500/25 transition cursor-pointer border-0"
             >
-              <Sparkles size={18} />
+              <Sparkles size={16} />
               <span>Let's Explore & Plan</span>
-              <ArrowRight size={18} />
+              <ArrowRight size={16} />
             </button>
-
             <button
+              type="button"
               onClick={() => navigate('/login')}
-              className="cta-secondary-button"
+              className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold px-6 py-3 text-sm transition cursor-pointer"
             >
-              <User size={17} />
+              <User size={16} />
               <span>Sign In / Create Account</span>
             </button>
-          </div>
-
-          <div className="cta-perks-row">
-            <div className="cta-perk-item">
-              <CheckCircle2 size={15} className="text-emerald-400" />
-              <span>100% Free Forever</span>
-            </div>
-            <div className="cta-perk-item">
-              <CheckCircle2 size={15} className="text-cyan-400" />
-              <span>No Credit Card Required</span>
-            </div>
-            <div className="cta-perk-item">
-              <CheckCircle2 size={15} className="text-amber-400" />
-              <span>Instant AI Generation</span>
-            </div>
           </div>
         </motion.div>
       </section>

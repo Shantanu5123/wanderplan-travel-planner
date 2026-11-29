@@ -54,8 +54,8 @@ export default function TripPlanningForm() {
         sessionStorage.removeItem('prefill_planner');
         return {
           destination: parsed.destination || '',
-          startDate: '',
-          endDate: '',
+          startDate: parsed.startDate || '',
+          endDate: parsed.endDate || '',
           budget: parsed.budget || 'moderate',
           interests: parsed.interests || ['Food & Dining', 'History & Culture'],
           travelStyle: parsed.travelStyle || 'balanced',

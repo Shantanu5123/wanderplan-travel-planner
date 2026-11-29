@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 /* =========================================================================
    TRUE GLASSMORPHISM + MODERN CLEAN MVP AESTHETIC
    Frost, blur, glass refraction, translucent bevels, and sleek typography
@@ -89,10 +91,12 @@
   transition: opacity 0.2s ease;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 body {
