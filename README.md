@@ -1,6 +1,7 @@
 # WanderPlan — AI-Powered Personalized Travel Itinerary Planner
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://wanderplan-travel-planner-six.vercel.app/)
+[![Demo Video](https://img.shields.io/badge/Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/h6X5erY6LjA)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -8,7 +9,24 @@
 
 **WanderPlan** is a full-stack, AI-powered SaaS travel planning platform that turns destination ideas, travel dates, group size, budget, and personal interests into complete, day-by-day travel itineraries in seconds.
 
-**Live Application:** [wanderplan-travel-planner-six.vercel.app](https://wanderplan-travel-planner-six.vercel.app/)
+- **Live Application:** [wanderplan-travel-planner-six.vercel.app](https://wanderplan-travel-planner-six.vercel.app/)
+- **Video Walkthrough:** [Watch the Full Demo on YouTube](https://youtu.be/h6X5erY6LjA)
+
+---
+
+## About the Project
+
+Manual travel planning often forces travelers to juggle dozens of browser tabs—searching blogs for attractions, checking maps for routes, looking up weather forecasts, comparing hotels, and managing budgets across spreadsheets. Whether planning a quick solo weekend getaway, a romantic couple's vacation, or a multi-day group holiday, this fragmented process causes decision fatigue and wastes hours of research.
+
+**WanderPlan** solves this by uniting **Generative AI (Groq API)**, a modern **React + Tailwind CSS** interface, a **FastAPI** backend, and **Supabase** cloud persistence into one streamlined workspace. In seconds, it produces structured morning-to-evening itineraries complete with **accommodations, transportation logistics, live Open-Meteo weather forecasts, interactive Leaflet GPS route maps, smart packing checklists, currency conversion, PDF exports, and an AI travel concierge (WanderBot)**.
+
+---
+
+## Demo Video
+
+[![Watch WanderPlan Demo Video](https://img.youtube.com/vi/h6X5erY6LjA/maxresdefault.jpg)](https://youtu.be/h6X5erY6LjA)
+
+> Click the thumbnail above or watch directly here: [https://youtu.be/h6X5erY6LjA](https://youtu.be/h6X5erY6LjA)
 
 ---
 
