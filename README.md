@@ -1,126 +1,142 @@
-# Personalized Travel Itinerary Planner (MVP)
+# WanderPlan — AI-Powered Personalized Travel Itinerary Planner
 
-An AI-powered travel itinerary planner that takes your destination, dates, budget, interests, and travel style to generate a day-by-day customized schedule. Users can save, edit, regenerate, export, and share trips.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://wanderplan-travel-planner-six.vercel.app/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_&_Auth-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+
+**WanderPlan** is a full-stack, AI-powered SaaS travel planning platform that turns destination ideas, travel dates, group size, budget, and personal interests into complete, day-by-day travel itineraries in seconds.
+
+**Live Application:** [wanderplan-travel-planner-six.vercel.app](https://wanderplan-travel-planner-six.vercel.app/)
+
+---
+
+## Key Features
+
+- **AI Itinerary Engine (1–90 Days):** Powered by **Groq AI (`openai/gpt-oss-120b`)** with structured JSON output, automatic 5-day chunking, and retry/recovery for weekend getaways up to multi-month expeditions.
+- **Traveler Type & Group Size Personalization:** Tailors schedules, pacing, and logistics for **Solo Travelers**, **Couples**, and **Small Groups (3–25 travelers)**.
+- **Accommodations & Transportation Logistics:** Generates curated stay recommendations and local transit/airport transfer guidance alongside every itinerary.
+- **Interactive GPS Route Maps:** Plots numbered daily stops and route polylines on **OpenStreetMap** using **Leaflet** and **Nominatim** geocoding.
+- **Live Weather Forecasts:** Integrates real-time destination forecasts via the **Open-Meteo API** (no extra API key required).
+- **Interactive Itinerary Workspace:** Drag-and-drop activity reordering (`@dnd-kit`), one-click AI **Swap Stop**, single-day **Regenerate Day**, personal notes, and **Smart AI Packing Checklists**.
+- **WanderBot AI Concierge:** Floating conversational assistant backed by a curated FAQ knowledge base that answers local questions and generates structured trip cards.
+- **Multi-Currency, Multi-Language & Exports:** Real-time currency conversion (`USD`, `INR`, `EUR`, `GBP`, `JPY`, etc.), multi-language UI, **PDF export**, and **public shareable trip links**.
+- **Guest Mode & Cloud Persistence:** Instant **Continue as Guest** exploration or full **Supabase Auth + PostgreSQL** persistence protected by Row Level Security (RLS).
+
+---
+
+## Real-World Scenarios
+
+| Scenario | Traveler Profile | How WanderPlan Solves It |
+|---|---|---|
+| **1. Weekend Getaway** | **Solo Traveler** | Generates a balanced 2–3 day route with nearby attractions, affordable dining, and minimal research overhead. |
+| **2. Personalized Vacation** | **Couple** | Creates a relaxed, scenic itinerary with curated stays, dining, single-day regeneration, and cost tracking. |
+| **3. Multi-Day Group Trip** | **Small Group (3–25)** | Accepts custom group size, combines shared interests, recommends group logistics, and enables link sharing. |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["User Browser (React + Vite + Tailwind CSS)"] -->|"REST JSON /api/v1/*"| API["FastAPI Backend (Vercel Serverless)"]
+    U -->|"Auth & Saved Trips (RLS)"| SB["Supabase (Auth + PostgreSQL)"]
+    U -->|"Weather Forecast"| OM["Open-Meteo API"]
+    U -->|"Map Tiles & Geocoding"| OSM["OpenStreetMap & Nominatim"]
+    API -->|"Sanitized Prompt + JSON Mode"| GROQ["Groq API (openai/gpt-oss-120b)"]
+    API -->|"FAQ Context"| KB["Knowledge Base (CSV)"]
+    GROQ -->|"Structured Itinerary JSON"| API
+```
 
 ---
 
 ## Tech Stack
 
-- **Frontend**: React.js, Vite, Axios, Lucide Icons, Supabase JS
-- **Backend**: FastAPI, Pydantic v2, Uvicorn, Python-dotenv
-- **AI / LLM**: Groq API (`llama-3.3-70b-versatile`)
-- **Database & Auth**: Supabase (PostgreSQL with Row Level Security)
+- **Frontend:** React 18, Vite 6, Tailwind CSS v4, Framer Motion, `@dnd-kit`, `react-leaflet`, Leaflet, Axios, Lucide Icons
+- **Backend:** FastAPI, Pydantic v2, Uvicorn, Groq Python SDK, `httpx`
+- **AI / LLM:** Groq API (`openai/gpt-oss-120b`) + CSV Knowledge Base
+- **Database & Auth:** Supabase (PostgreSQL with Row Level Security & Auth)
+- **External APIs:** Open-Meteo (Weather), OpenStreetMap & Nominatim (Maps & Geocoding)
+- **Deployment:** Vercel (`vercel.json` routing `/api/*` to FastAPI serverless and `/*` to Vite static frontend)
+
+---
+
+## Security & Production Hardening
+
+- **Rate Limiting & Payload Caps:** Tiered per-IP sliding-window rate limiting (`40 req/min` on AI endpoints, `100 req/min` general) and `1 MB` max payload enforcement.
+- **Security Headers & CSP:** `Content-Security-Policy`, `Strict-Transport-Security` (`preload`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store` on API routes.
+- **Input & Prompt-Injection Defense:** Strict Pydantic bounds (`Literal["user", "assistant"]` chat roles, string length limits, enum validation) and regex prompt-injection filtering across all LLM endpoints.
+- **Zero Hardcoded Secrets & Production Mode:** Credentials load strictly from environment variables; `/docs`, `/openapi.json`, and raw exception details are disabled in production; Supabase RLS restricts user data to `auth.uid() = user_id`.
 
 ---
 
 ## Project Structure
 
-```
-travel-planner/
-├── .env.example              # Root env template
-├── README.md                 # Setup & documentation
+```text
+wanderplan-travel-planner/
+├── .env.example                     # Root environment template
+├── vercel.json                      # Vercel routing & CSP/security headers
+├── supabase_schema.sql              # Trips table + RLS policies
+├── supabase_chat_schema.sql         # Chat history table + RLS policies
+├── README.md
 ├── backend/
-│   ├── .env.example          # Backend environment variables
-│   ├── requirements.txt      # Python dependencies
+│   ├── .env.example                 # Backend environment template
+│   ├── requirements.txt             # Python dependencies
+│   ├── run.py                       # Production Uvicorn runner
 │   └── app/
-│       ├── main.py           # FastAPI entry point & CORS
-│       ├── config.py         # App settings & env parser
-│       ├── routers/          # Route handlers
-│       ├── schemas/          # Pydantic data models
-│       │   ├── itinerary.py  # Itinerary and Activity schemas
-│       │   └── trip.py       # Trip request & response schemas
-│       └── services/         # Business logic (Groq, Supabase, Exports)
+│       ├── config.py                # Environment & settings loader
+│       ├── main.py                  # FastAPI app, rate limiter, CORS & headers
+│       ├── data/
+│       │   └── faq_knowledge_base.csv
+│       ├── routers/
+│       │   ├── chat.py              # WanderBot AI concierge endpoint
+│       │   └── itineraries.py       # Generate, regenerate-day & swap-activity
+│       ├── schemas/
+│       │   ├── itinerary.py         # Activity, DayPlan, PackingList & ItineraryData
+│       │   └── trip.py              # TripCreateRequest (with group size & validation)
+│       └── services/
+│           ├── groq_service.py      # Groq JSON generation, chunking & retry logic
+│           └── knowledge_service.py # CSV FAQ retrieval
 └── frontend/
-    ├── .env.example          # Frontend environment variables
-    ├── index.html            # Vite HTML entry
-    ├── package.json          # Node dependencies & scripts
-    ├── vite.config.js        # Vite dev server configuration
+    ├── .env.example                 # Frontend environment template
+    ├── index.html
+    ├── package.json
+    ├── vite.config.js
     └── src/
-        ├── App.jsx           # Main React component
-        ├── index.css         # Styling
-        ├── main.jsx          # React DOM entry
-        ├── components/       # Reusable UI components
-        ├── context/          # React Context (Auth, Trip State)
-        ├── pages/            # Page views
-        └── services/         # API & Supabase clients
+        ├── App.jsx                  # HashRouter & route definitions
+        ├── index.css                # Glassmorphism & responsive styles
+        ├── components/              # TripPlanningForm, Map, Weather, Packing, WanderBot
+        ├── context/                 # AuthContext, CurrencyContext, LanguageContext
+        ├── pages/                   # Landing, Explore, Dashboard, TripDetail, Login/Signup
+        └── services/                # api.js, supabaseClient.js, pdfExporter.js, weatherService.js
 ```
 
 ---
 
-## Prerequisites
+## Local Development Setup
 
-- **Python**: 3.10+ (Python 3.14 tested)
-- **Node.js**: v18+ (Node.js v26 tested)
-- **Accounts & API Keys**:
-  - **Groq API Key**: Sign up at [Groq Console](https://console.groq.com)
-  - **Supabase Project**: Free tier at [Supabase](https://supabase.com)
+### Prerequisites
+- **Python 3.10+**
+- **Node.js 18+**
+- **Groq API Key** ([Groq Console](https://console.groq.com))
+- **Supabase Project** ([Supabase](https://supabase.com)) — optional for local Guest Mode
 
----
+### 1. Backend (FastAPI)
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env         # Fill in GROQ_API_KEY
+python run.py
+```
 
-## Getting Started
-
-### 1. Backend Setup (FastAPI)
-
-1. Open a terminal and navigate to the `backend` folder:
-   ```bash
-   cd backend
-   ```
-2. Create and activate a Python virtual environment:
-   - **Windows (cmd/powershell)**:
-     ```bash
-     python -m venv venv
-     venv\Scripts\activate
-     ```
-   - **macOS / Linux**:
-     ```bash
-     python3 -m venv venv
-     source venv/bin/activate
-     ```
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Configure environment variables:
-   - Copy `.env.example` to `.env`:
-     ```bash
-     copy .env.example .env     # Windows
-     # or cp .env.example .env  # Linux/macOS
-     ```
-   - Fill in your `GROQ_API_KEY`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY`.
-5. Run the FastAPI development server:
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
-6. Visit the interactive API docs at [http://localhost:8000/docs](http://localhost:8000/docs).
-
----
-
-### 2. Frontend Setup (React + Vite)
-
-1. Open a new terminal and navigate to the `frontend` folder:
-   ```bash
-   cd frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Configure environment variables:
-   - Copy `.env.example` to `.env`:
-     ```bash
-     copy .env.example .env     # Windows
-     # or cp .env.example .env  # Linux/macOS
-     ```
-   - Verify `VITE_API_BASE_URL` points to `http://localhost:8000/api/v1`.
-4. Run the development server:
-   ```bash
-   npm run dev
-   ```
-5. Open your browser and navigate to [http://localhost:5173](http://localhost:5173).
-
----
-
-## Security Notes
-
-- Do **not** commit `.env` files to source control.
-- Never place secrets (like `GROQ_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY`) in frontend code or repository commits.
+### 2. Frontend (React + Vite)
+```bash
+cd frontend
+npm install
+copy .env.example .env         # Set VITE_API_BASE_URL=http://localhost:8000/api/v1
+npm run dev
+```
+Open [http://localhost:5173](http://localhost:5173) in your browser.
