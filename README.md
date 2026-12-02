@@ -11,6 +11,7 @@
 
 - **Live Application:** [wanderplan-travel-planner-six.vercel.app](https://wanderplan-travel-planner-six.vercel.app/)
 - **Video Walkthrough:** [Watch the Full Demo on YouTube](https://youtu.be/h6X5erY6LjA)
+- **Project Documentation:** [WanderPlan_Project_Documentation.pdf](./WanderPlan_Project_Documentation.pdf)
 
 ---
 
