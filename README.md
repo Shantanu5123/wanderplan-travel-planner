@@ -1,7 +1,7 @@
 # WanderPlan — AI-Powered Personalized Travel Itinerary Planner
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://wanderplan-travel-planner-six.vercel.app/)
-[![Demo Video](https://img.shields.io/badge/Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/h6X5erY6LjA)
+[![Demo Video](https://img.shields.io/badge/Demo_Video-Google_Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1aC8UaEEjgHYAOV8BXu_CrY14gItYbE3r/view?usp=sharing)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -10,7 +10,7 @@
 **WanderPlan** is a full-stack, AI-powered SaaS travel planning platform that turns destination ideas, travel dates, group size, budget, and personal interests into complete, day-by-day travel itineraries in seconds.
 
 - **Live Application:** [wanderplan-travel-planner-six.vercel.app](https://wanderplan-travel-planner-six.vercel.app/)
-- **Video Walkthrough:** [Watch the Full Demo on YouTube](https://youtu.be/h6X5erY6LjA)
+- **Video Walkthrough:** [Watch the Full Demo Video (Google Drive)](https://drive.google.com/file/d/1aC8UaEEjgHYAOV8BXu_CrY14gItYbE3r/view?usp=sharing)
 - **Project Documentation:** [WanderPlan_Project_Documentation.pdf](./WanderPlan_Project_Documentation.pdf)
 
 ---
@@ -25,9 +25,9 @@ Manual travel planning often forces travelers to juggle dozens of browser tabs�
 
 ## Demo Video
 
-[![Watch WanderPlan Demo Video](https://img.youtube.com/vi/h6X5erY6LjA/maxresdefault.jpg)](https://youtu.be/h6X5erY6LjA)
+[![Watch WanderPlan Demo on Google Drive](https://img.shields.io/badge/▶_Watch_Full_Demo_Video-Google_Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1aC8UaEEjgHYAOV8BXu_CrY14gItYbE3r/view?usp=sharing)
 
-> Click the thumbnail above or watch directly here: [https://youtu.be/h6X5erY6LjA](https://youtu.be/h6X5erY6LjA)
+> Watch the full walkthrough directly on Google Drive: [https://drive.google.com/file/d/1aC8UaEEjgHYAOV8BXu_CrY14gItYbE3r/view?usp=sharing](https://drive.google.com/file/d/1aC8UaEEjgHYAOV8BXu_CrY14gItYbE3r/view?usp=sharing)
 
 ---
 
