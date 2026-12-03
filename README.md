@@ -159,3 +159,9 @@ copy .env.example .env         # Set VITE_API_BASE_URL=http://localhost:8000/api
 npm run dev
 ```
 Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+### 3. Running Backend Unit Tests
+```bash
+cd backend
+python -m unittest discover -s tests -v
+```
